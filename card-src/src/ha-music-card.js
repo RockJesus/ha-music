@@ -7417,8 +7417,8 @@ class HaMusicCard extends LitElement {
     if (!idle && !fusion) {
       // 残影用偏冷的紫罗兰色，和低频实柱的暖色渐变拉开前后层。
       const trailGrad = ctx.createLinearGradient(0, 0, Math.max(1, split[0] * cell), 0);
-      trailGrad.addColorStop(0, "#6E5BFF");
-      trailGrad.addColorStop(1, "#B388FF");
+      trailGrad.addColorStop(0, "#B9B4FF");
+      trailGrad.addColorStop(1, "#F2F0FF");
       for (let index = 0; index < split[0]; index += 1) {
         const level = clamp(Number(levels[index]) || 0, 0.02, 1);
         const prev = Number(trail[index]) || 0;
@@ -7433,7 +7433,7 @@ class HaMusicCard extends LitElement {
         const x = baseX - (ghostW - barWidth) / 2;
         const ghostH = Math.max(2, ghost * barArea);
         const ghostTop = height - ghostH;
-        const ghostAlpha = 0.20 + (ghost - level) * 0.14;
+        const ghostAlpha = 0.15 + (ghost - level) * 0.11;
         ctx.fillStyle = trailGrad;
         // 顶部 2px 分两级淡出，残影顶端不会像实柱一样齐平收口。
         if (ghostH > 5) {
@@ -7473,24 +7473,57 @@ class HaMusicCard extends LitElement {
       } else {
         ctx.fillRect(x, y, barWidth, barHeight);
       }
+      // 柱顶加一层极淡的亮面，让柱体从“色块”变成有灯管的实体感。
+      if (!idle && played && barHeight >= 4) {
+        ctx.globalAlpha = (mobile ? 0.16 : 0.20) + level * 0.10;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+        ctx.fillRect(x + radius * 0.6, y, Math.max(1, barWidth - radius * 1.2), 1.2);
+      }
+    }
+    // 底部呼吸光：沿频谱基线铺一层极淡的冷白渐隐，强度跟整体能量走。
+    if (!idle) {
+      let sum = 0;
+      for (let index = 0; index < count; index += 1) {
+        sum += clamp(Number(levels[index]) || 0, 0.02, 1);
+      }
+      const energy = sum / Math.max(1, count);
+      const glowH = Math.min(14, Math.max(8, height * 0.24));
+      const glow = ctx.createLinearGradient(0, height - glowH, 0, height);
+      glow.addColorStop(0, "rgba(236, 232, 255, 0)");
+      glow.addColorStop(1, `rgba(236, 232, 255, ${(0.08 + energy * 0.14).toFixed(3)})`);
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, height - glowH, width, glowH);
     }
     // 峰值保持帽：薄薄一条亮线记录近一秒的峰值，再缓慢回落。
     // 瞬态过去后仍能看出刚才哪几根柱子真正冲高。
     const peaks = this._spectrumPeaks;
     if (!idle && peaks && peaks.length === count) {
-      ctx.fillStyle = "rgba(255, 255, 255, 0.52)";
+      ctx.fillStyle = "rgba(236, 232, 255, 0.26)";
       for (let index = 0; index < count; index += 1) {
         const zone = index < split[0] ? 0 : index < split[1] ? 1 : 2;
         const peak = clamp(Number(peaks[index]) || 0, 0.02, 1);
         const level = clamp(Number(levels[index]) || 0, 0.02, 1);
         // 只在峰值明显高于当前柱高时画帽，避免整排变成一条白线。
-        if (peak < level + 0.035) continue;
+        if (peak < level + 0.07) continue;
+        // 高频抖动密集，残留峰值最像噪点：只允许镲片/齿音瞬态留帽。
+        if (zone === 2 && (Number(this._audioShape?.hiPulse?.[index]) || 0) < 0.35) {
+          continue;
+        }
         const x = zoneGap * zone + index * cell + (cell - barWidth) / 2;
-        const capY = Math.max(1, height - peak * barArea - 1.5);
-        ctx.fillRect(x, capY, barWidth, 1.4);
+        const capY = Math.max(1, height - peak * barArea - 1);
+        ctx.fillRect(x, capY, barWidth, 1);
       }
     }
+    // 频谱外框随节拍轻微呼吸：一条 1px 冷白细边，鼓点亮、间隙暗。
     ctx.globalAlpha = 1;
+    if (!idle && typeof ctx.roundRect === "function") {
+      const beat = clamp(Number(this._audioShape?.beatEnv) || 0, 0, 1);
+      ctx.strokeStyle = `rgba(236, 232, 255, ${(0.05 + beat * 0.16).toFixed(3)})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(0.5, 0.5, width - 1, height - 1, 2);
+      ctx.stroke();
+    }
   }
 
 
@@ -7816,7 +7849,7 @@ class HaMusicCard extends LitElement {
       this._spectrumPeaks = levels.slice();
     } else {
       for (let index = 0; index < count; index += 1) {
-        peaks[index] = Math.max(levels[index], (peaks[index] || 0) * 0.985);
+        peaks[index] = Math.max(levels[index], (peaks[index] || 0) * 0.965);
       }
     }
     this._drawSpectrum(levels);

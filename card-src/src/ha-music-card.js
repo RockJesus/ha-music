@@ -7192,12 +7192,18 @@ class HaMusicCard extends LitElement {
   _shapeAudioBars(raw) {
     const count = raw.length;
     const shape = this._ensureAudioShape(count);
+    const split = this._spectrumZoneSplit(count);
+    const zoneSum = [0, 0, 0];
+    const zoneCount = [0, 0, 0];
     let peak = 0;
     let lowSum = 0;
     let lowCount = 0;
     for (let index = 0; index < count; index += 1) {
       const value = raw[index] || 0;
       if (value > peak) peak = value;
+      const zone = index < split[0] ? 0 : index < split[1] ? 1 : 2;
+      zoneSum[zone] += value;
+      zoneCount[zone] += 1;
       if (index < Math.max(3, Math.floor(count / 12))) {
         lowSum += value;
         lowCount += 1;
@@ -7233,10 +7239,12 @@ class HaMusicCard extends LitElement {
       // 叠加相对分量后整段又变成一堵平墙。保留每根柱子的真实比例。
       const abs = Math.min(1, value / gEnv);
       // 新歌第一帧若把每根柱子的均值初始化成它自己，rel 会恒等于 1，
-      // 三频同时吃满相对增益，整排又变成一堵平墙。用全局峰值的固定比例
-      // 作为初始基线，让第一帧就保留柱子之间的高低差。
-      const mean =
-        shape.mean[index] || (value > 0 ? Math.max(0.02, gEnv * 0.32) : 0.02);
+      // 三频同时吃满相对增益，整排又变成一堵平墙。改用本段平均值作为
+      // 初始基线，rel 在 1 附近自然有高有低，第一帧就保留柱间差异。
+      const zone = index < split[0] ? 0 : index < split[1] ? 1 : 2;
+      const zoneAvg = zoneCount[zone] ? zoneSum[zone] / zoneCount[zone] : 0;
+      const initMean = Math.max(0.02, zoneAvg * 0.92);
+      const mean = shape.mean[index] || (value > 0 ? initMean : 0.02);
       const rel = value / Math.max(0.015, mean);
       shape.mean[index] = mean + (value - mean) * 0.035;
       const dd = Math.pow(d, 0.6);

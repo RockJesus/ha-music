@@ -7429,9 +7429,21 @@ class HaMusicCard extends LitElement {
         if (ghost <= level + 0.04) continue;
         const x = index * cell + (cell - barWidth) / 2 - 1;
         const ghostH = Math.max(2, ghost * barArea);
+        const ghostTop = height - ghostH;
+        const ghostAlpha = 0.20 + (ghost - level) * 0.14;
         ctx.fillStyle = trailGrad;
-        ctx.globalAlpha = 0.20 + (ghost - level) * 0.14;
-        ctx.fillRect(x, height - ghostH, barWidth + 2, ghostH);
+        // 顶部 2px 分两级淡出，残影顶端不会像实柱一样齐平收口。
+        if (ghostH > 5) {
+          ctx.globalAlpha = ghostAlpha * 0.36;
+          ctx.fillRect(x, ghostTop, barWidth + 2, 1);
+          ctx.globalAlpha = ghostAlpha * 0.68;
+          ctx.fillRect(x, ghostTop + 1, barWidth + 2, 1);
+          ctx.globalAlpha = ghostAlpha;
+          ctx.fillRect(x, ghostTop + 2, barWidth + 2, ghostH - 2);
+        } else {
+          ctx.globalAlpha = ghostAlpha;
+          ctx.fillRect(x, ghostTop, barWidth + 2, ghostH);
+        }
       }
     }
     for (let index = 0; index < count; index += 1) {

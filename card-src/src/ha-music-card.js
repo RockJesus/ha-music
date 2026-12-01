@@ -7578,10 +7578,12 @@ class HaMusicCard extends LitElement {
         const zone = index < zoneSplit[0] ? 0 : index < zoneSplit[1] ? 1 : 2;
         const drive = this._bandLevels[zone] || 0;
         const pulse = this._zonePulse?.[zone] || 0;
-        // 左/中/右三块各自用本段能量和本段瞬态做增益：低频鼓点推低频、
-        // 中频人声推中频、高频镲片推高频，保留逐柱细节又不顶满。
+        // 录音频谱本身随频率下降，高频块即使有瞬态也容易被压在底部。
+        // 三块分别做感知增益，让中/高段也能在常规音量下看到明显起伏；
+        // 不是声学测量值，只用于视觉平衡，仍以本段真实能量驱动。
+        const viewGain = [1, 1.06, 1.3][zone];
         target = clamp(
-          target * (0.48 + drive * 0.62) * (0.88 + pulse * 0.34),
+          target * viewGain * (0.48 + drive * 0.62) * (0.88 + pulse * 0.34),
           0.03,
           1
         );

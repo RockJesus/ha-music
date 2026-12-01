@@ -226,6 +226,13 @@ function frame(canvas, now) {
   const bars = [];
 
   const barCount = state.barCount || BARS;
+  // 真实频段存在时用整条频谱的平均能量驱动外圈，不再用固定的假能量，
+  // 封面音柱和下方频谱才会对同一段音乐一起起伏。
+  const bandEnergy =
+    state.bands?.length && state.bands.live
+      ? state.bands.reduce((sum, value) => sum + (Number(value) || 0), 0) /
+        state.bands.length
+      : state.energy;
   const half = barCount / 2;
   for (let i = 0; i < barCount; i += 1) {
     const angle = (i / barCount) * Math.PI * 2 - Math.PI / 2;
@@ -261,7 +268,7 @@ function frame(canvas, now) {
       base = (0.16 + 0.68 * band) * (0.62 + 0.38 * (0.5 + 0.5 * wobble));
       base *= 0.55 + 0.45 * (0.5 + 0.5 * shimmer);
     }
-    bars[i] = clamp(base + transient + 0.04 * state.energy, 0, 1);
+    bars[i] = clamp(base + transient + 0.04 * bandEnergy, 0, 1);
   }
 
   for (let i = 0; i < barCount; i += 1) {
@@ -270,9 +277,9 @@ function frame(canvas, now) {
     state.smooth[i] = target > prev ? prev + (target - prev) * 0.72 : prev + (target - prev) * 0.24;
   }
 
-  const glow = Math.min(1, low * 1.05 + kick * 0.4);
+  const glow = Math.min(1, low * 1.05 + kick * 0.4 + bandEnergy * 0.22);
   paint(canvas, state.smooth, glow);
-  const scale = 1 + Math.min(0.085, low * 0.05 + kick * 0.05);
+  const scale = 1 + Math.min(0.085, low * 0.05 + kick * 0.05 + bandEnergy * 0.025);
   setBeat(
     state.root,
     scale,

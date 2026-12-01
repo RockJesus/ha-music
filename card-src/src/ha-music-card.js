@@ -7653,7 +7653,10 @@ class HaMusicCard extends LitElement {
           0.03,
           1
         );
-        if (zone === 2) target = clamp(target + hiPulse[index] * 0.17, 0.03, 1);
+        if (zone === 2) {
+          // 高频密集时先把底墙压到 0.82，给逐柱瞬态留出可见空间。
+          target = clamp(Math.min(target, 0.82) + hiPulse[index] * 0.16, 0.03, 1);
+        }
       } else {
         const band = index < count / 3 ? 0 : index < (count * 2) / 3 ? 1 : 2;
         const seed = hashString(`${frame.seed}#${index}`);

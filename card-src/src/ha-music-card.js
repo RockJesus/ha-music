@@ -7665,12 +7665,6 @@ class HaMusicCard extends LitElement {
     const levels = this._spectrumLevels;
     const count = this._spectrumCount;
     const shape = this._ensureAudioShape(count);
-    // 频谱只由 ha_music_studio 集成提供：没有任何本地 Web Audio 分析。
-    const studioReady = this._studioSpectrumReady();
-    const studioRaw = studioReady ? this._resampleStudioBands(count) : null;
-    const studioShaped = studioRaw ? this._shapeAudioBars(studioRaw, bandStep) : null;
-    const studioTargets = studioShaped?.bars || null;
-    const liveBands = studioReady ? this._studioBandTriplet() : null;
     // 集成按 30fps 推帧，但手机 WebView 会掉帧、桌面高刷会更快。
     // 包络统一按帧间隔折算（以 33.3ms 为基准），跨设备跟手速度才一致。
     const nowMs = typeof performance !== "undefined" ? performance.now() : Date.now();
@@ -7679,6 +7673,12 @@ class HaMusicCard extends LitElement {
       : 33.3;
     this._bandFrameAt = nowMs;
     const bandStep = dtMs / 33.3;
+    // 频谱只由 ha_music_studio 集成提供：没有任何本地 Web Audio 分析。
+    const studioReady = this._studioSpectrumReady();
+    const studioRaw = studioReady ? this._resampleStudioBands(count) : null;
+    const studioShaped = studioRaw ? this._shapeAudioBars(studioRaw, bandStep) : null;
+    const studioTargets = studioShaped?.bars || null;
+    const liveBands = studioReady ? this._studioBandTriplet() : null;
     if (liveBands) {
       this._bandLevels.live = true;
       this._spectrumLevels.live = true;

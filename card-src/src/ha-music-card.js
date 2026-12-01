@@ -7582,11 +7582,17 @@ class HaMusicCard extends LitElement {
       for (let band = 0; band < this._bandLevels.length; band += 1) {
         const current = this._bandLevels[band] || 0;
         const target = liveBands[band] || 0;
-        const attack = target > current ? 0.42 : 0.16;
+        // 三段的跟随速度也要分开：低频慢起慢落、保留重量；中频居中；
+        // 高频快起快落，镲片和齿音才有“闪一下”的颗粒感。
+        const attackUp = [0.48, 0.46, 0.58][band] ?? 0.42;
+        const attackDown = [0.13, 0.17, 0.22][band] ?? 0.16;
+        const attack = target > current ? attackUp : attackDown;
         this._bandLevels[band] = current + (target - current) * attack;
         // 低/中/高各跑一套快慢包络：哪一段的能量突然抬头，就只推高那一段，
         // 不再用“整首曲子的低频冲击”统一带动全部柱子。
-        zoneFast[band] += (target - zoneFast[band]) * (target > zoneFast[band] ? 0.52 : 0.18);
+        const fastUp = [0.52, 0.55, 0.64][band] ?? 0.52;
+        const fastDown = [0.16, 0.18, 0.24][band] ?? 0.18;
+        zoneFast[band] += (target - zoneFast[band]) * (target > zoneFast[band] ? fastUp : fastDown);
         zoneSlow[band] += (target - zoneSlow[band]) * 0.055;
         zonePulse[band] = clamp(
           (zoneFast[band] - zoneSlow[band]) / Math.max(0.06, zoneSlow[band]),

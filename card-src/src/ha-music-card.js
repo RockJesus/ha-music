@@ -7598,8 +7598,12 @@ class HaMusicCard extends LitElement {
         // 高频自适应还要看本段当前强度：真实高频已经很强时减少抬升，
         // 避免把高频推得比低/中还高；只有在高频本身很弱时才大幅补足。
         const presence = clamp((drive - 0.18) / 0.42, 0, 1);
+        // 本段接近静音时不做自适应放大，否则会把一点点底噪抬成整段柱墙。
+        // 只有本段真实能量超过约 5% 才开始接入归一化，15% 后完全生效。
+        const activity = clamp((drive - 0.05) / 0.1, 0, 1);
         const blend =
-          zone === 2 ? 0.55 + 0.35 * (1 - presence) : [0.04, 0.42, 0][zone];
+          (zone === 2 ? 0.55 + 0.35 * (1 - presence) : [0.04, 0.42, 0][zone]) *
+          activity;
         const displayTarget = target * (1 - blend) + autoTarget * blend;
         // 高频本身弱时，不能再被“本段平均能量”二次压低；三块用不同的
         // 驱动下限：低频保留强冲击，中频略抬底，高频抬高底但保留瞬态。

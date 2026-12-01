@@ -7234,7 +7234,9 @@ class HaMusicCard extends LitElement {
       const ag = clamp((rel - mid) / span, 0, 1);
       const weight = 0.72 + 0.22 * d;
       const mix = abs * (1 - weight) + ag * weight;
-      const gain = 1.35 + 0.42 * (1 - d);
+      // 真实低频能量普遍较高，原来的 1.77 倍增益会把整段低频一起顶到 1，
+      // 柱高变成一堵平墙。压低到 1.10（低频）/0.92（高频），保留频段内部差异。
+      const gain = 0.92 + 0.18 * (1 - d);
       const kickW = Math.pow(1 - d, 2);
       const puls =
         mix * (1 - 0.28 * kickW * (1 - shape.beatEnv)) + 0.65 * shape.beatEnv * kickW;

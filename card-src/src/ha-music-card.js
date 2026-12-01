@@ -7608,6 +7608,8 @@ class HaMusicCard extends LitElement {
     // 单独记录逐柱正增量，快速起、慢释放，再叠回显示高度。
     const hiPrev = shape.hiPrev || (shape.hiPrev = new Array(count).fill(0));
     const hiPulse = shape.hiPulse || (shape.hiPulse = new Array(count).fill(0));
+    const lowPrev = shape.lowPrev || (shape.lowPrev = new Array(count).fill(0));
+    const lowPulse = shape.lowPulse || (shape.lowPulse = new Array(count).fill(0));
     for (let index = 0; index < count; index += 1) {
       let target;
       if (studioTargets) {
@@ -7641,6 +7643,15 @@ class HaMusicCard extends LitElement {
         // 驱动下限：低频保留强冲击，中频略抬底，高频抬高底但保留瞬态。
         const driveBase = [0.48, 0.55, 0.7][zone];
         const driveGain = [0.62, 0.55, 0.32][zone];
+        // 低频也做逐柱冲击包络：底鼓砸下时，同一块低频里的不同频段
+        // 会各自先后抬头，而不是整块一起上下。
+        if (zone === 0 && studioRaw) {
+          const raw = Number(studioRaw[index]) || 0;
+          const prev = Number(lowPrev[index]) || raw;
+          const rise = Math.max(0, raw - prev);
+          lowPrev[index] = raw;
+          lowPulse[index] = Math.max(clamp(rise * 12, 0, 1), lowPulse[index] * 0.86);
+        }
         if (zone === 2 && studioRaw) {
           const raw = Number(studioRaw[index]) || 0;
           const prev = Number(hiPrev[index]) || raw;
@@ -7653,6 +7664,10 @@ class HaMusicCard extends LitElement {
           0.03,
           1
         );
+        if (zone === 0) {
+          // 低频圆头保留峰值余量，避免底鼓冲击全部撞顶。
+          target = clamp(Math.min(target, 0.9) + lowPulse[index] * 0.14, 0.03, 1);
+        }
         if (zone === 2) {
           // 高频密集时先把底墙压到 0.82，给逐柱瞬态留出可见空间。
           target = clamp(Math.min(target, 0.82) + hiPulse[index] * 0.16, 0.03, 1);

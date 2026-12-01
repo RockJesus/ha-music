@@ -1234,7 +1234,7 @@ class HaMusicCard extends LitElement {
       title: first(media.title),
       artist: first(media.artist),
       album: first(media.album),
-      bands: this._bandLevels,
+      bands: this._spectrumLevels,
     });
   }
 
@@ -7504,6 +7504,7 @@ class HaMusicCard extends LitElement {
       return;
     }
     if (!this._spectrumPlaying()) {
+      if (this._spectrumLevels) this._spectrumLevels.live = false;
       this._applySpectrumIdle();
       this._stopSpectrum();
       return;
@@ -7546,6 +7547,7 @@ class HaMusicCard extends LitElement {
     const liveBands = studioReady ? this._studioBandTriplet() : null;
     if (liveBands) {
       this._bandLevels.live = true;
+      this._spectrumLevels.live = true;
       const zoneFast = shape.zoneFast || (shape.zoneFast = [0, 0, 0]);
       const zoneSlow = shape.zoneSlow || (shape.zoneSlow = [0, 0, 0]);
       const zonePulse = shape.zonePulse || (shape.zonePulse = [0, 0, 0]);
@@ -7572,6 +7574,7 @@ class HaMusicCard extends LitElement {
       this._zonePulse = zonePulse;
     } else {
       this._bandLevels.live = false;
+      this._spectrumLevels.live = false;
       for (let band = 0; band < this._bandLevels.length; band += 1) {
         this._bandLevels[band] = Math.max(0.06, this._bandLevels[band] * 0.9);
       }

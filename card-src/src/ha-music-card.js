@@ -6929,6 +6929,7 @@ class HaMusicCard extends LitElement {
   _resetAudioShape() {
     this._bandLevels = Object.assign([0.18, 0.14, 0.1], { live: false });
     this._bandPeaks = [0, 0, 0];
+    this._zonePulse = [0, 0, 0];
     this._audioShape = {
       bars: [],
       mean: [],
@@ -6940,6 +6941,9 @@ class HaMusicCard extends LitElement {
       beatEnv: 0,
       punch: 0,
       low: 0,
+      zoneFast: [0, 0, 0],
+      zoneSlow: [0, 0, 0],
+      zonePulse: [0, 0, 0],
     };
   }
 
@@ -7531,6 +7535,7 @@ class HaMusicCard extends LitElement {
     const time = now / 1000;
     const levels = this._spectrumLevels;
     const count = this._spectrumCount;
+    const shape = this._ensureAudioShape(count);
     // 频谱只由 ha_music_studio 集成提供：没有任何本地 Web Audio 分析。
     const studioReady = this._studioSpectrumReady();
     const studioRaw = studioReady ? this._resampleStudioBands(count) : null;
@@ -7539,17 +7544,31 @@ class HaMusicCard extends LitElement {
     const liveBands = studioReady ? this._studioBandTriplet() : null;
     if (liveBands) {
       this._bandLevels.live = true;
+      const zoneFast = shape.zoneFast || (shape.zoneFast = [0, 0, 0]);
+      const zoneSlow = shape.zoneSlow || (shape.zoneSlow = [0, 0, 0]);
+      const zonePulse = shape.zonePulse || (shape.zonePulse = [0, 0, 0]);
       for (let band = 0; band < this._bandLevels.length; band += 1) {
         const current = this._bandLevels[band] || 0;
         const target = liveBands[band] || 0;
         const attack = target > current ? 0.42 : 0.16;
         this._bandLevels[band] = current + (target - current) * attack;
+        // 低/中/高各跑一套快慢包络：哪一段的能量突然抬头，就只推高那一段，
+        // 不再用“整首曲子的低频冲击”统一带动全部柱子。
+        zoneFast[band] += (target - zoneFast[band]) * (target > zoneFast[band] ? 0.52 : 0.18);
+        zoneSlow[band] += (target - zoneSlow[band]) * 0.055;
+        zonePulse[band] = clamp(
+          (zoneFast[band] - zoneSlow[band]) / Math.max(0.06, zoneSlow[band]),
+          0,
+          1.4
+        );
       }
+      this._zonePulse = zonePulse;
     } else {
       this._bandLevels.live = false;
       for (let band = 0; band < this._bandLevels.length; band += 1) {
         this._bandLevels[band] = Math.max(0.06, this._bandLevels[band] * 0.9);
       }
+      this._zonePulse = (this._zonePulse || [0, 0, 0]).map((value) => value * 0.9);
     }
     for (let index = 0; index < count; index += 1) {
       let target;
@@ -7558,8 +7577,14 @@ class HaMusicCard extends LitElement {
         const zoneSplit = this._spectrumZoneSplit(count);
         const zone = index < zoneSplit[0] ? 0 : index < zoneSplit[1] ? 1 : 2;
         const drive = this._bandLevels[zone] || 0;
-        // 左/中/右三块用低频/中频/高频能量做增益，保留逐柱细节，避免整段被推到天花板。
-        target = clamp(target * (0.58 + drive * 0.48), 0.03, 1);
+        const pulse = this._zonePulse?.[zone] || 0;
+        // 左/中/右三块各自用本段能量和本段瞬态做增益：低频鼓点推低频、
+        // 中频人声推中频、高频镲片推高频，保留逐柱细节又不顶满。
+        target = clamp(
+          target * (0.48 + drive * 0.62) * (0.88 + pulse * 0.34),
+          0.03,
+          1
+        );
       } else {
         const band = index < count / 3 ? 0 : index < (count * 2) / 3 ? 1 : 2;
         const seed = hashString(`${frame.seed}#${index}`);

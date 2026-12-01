@@ -2886,6 +2886,27 @@ class HaMusicCard extends LitElement {
     }
   }
 
+  /**
+   * 顺手清掉历史 Web 播放器实体：换浏览器/清缓存会换 client id，
+   * 旧实体以 unavailable 长期堆着（web_linux、web_linux_2 …）。
+   * 每个页面会话只请求一次，只清 24 小时以上不可用且带 web_ 前缀的条目。
+   */
+  _pruneStaleWebEntities(keepEntityId) {
+    if (!this._hass?.callWS || this._isPreviewContext()) return;
+    try {
+      if (sessionStorage.getItem("ha-music:web-pruned") === "1") return;
+      sessionStorage.setItem("ha-music:web-pruned", "1");
+    } catch {
+      // private mode: prune every load is harmless
+    }
+    this._hass
+      .callWS({
+        type: "ha_music_studio/web_player_prune",
+        keep: keepEntityId || this._webEntity || "",
+      })
+      .catch(() => {});
+  }
+
   async _connectWebPlayer(options = {}) {
     const auto = Boolean(options?.auto);
     if (this._webBusy || this._webPlayer?.connected) return;
@@ -3007,6 +3028,7 @@ class HaMusicCard extends LitElement {
       if (entityId) {
         this._webEntity = entityId;
         this._localWebEntity = entityId;
+        this._pruneStaleWebEntities(entityId);
         this._clearWebRegisterRetry();
         await this._syncLocalWebEntity(entityId).catch(() => {});
       }
@@ -3044,6 +3066,7 @@ class HaMusicCard extends LitElement {
         if (entityId) {
           this._webEntity = entityId;
           this._localWebEntity = entityId;
+          this._pruneStaleWebEntities(entityId);
           if (auto) {
             // 自动连接只负责把播放器准备好，不抢当前播放器；本机 Web 播放器
             // 这一行常驻在列表里，页面一打开就能看到并直接点播。

@@ -7224,7 +7224,9 @@ class HaMusicCard extends LitElement {
     for (let index = 0; index < count; index += 1) {
       const value = raw[index] || 0;
       const d = count > 1 ? index / (count - 1) : 0; // 0 = 低频，1 = 高频
-      const abs = Math.min(0.60, value / gEnv);
+      // 不再把高能频段一律裁到 0.60：那会让相邻柱子拿到相同绝对值，
+      // 叠加相对分量后整段又变成一堵平墙。保留每根柱子的真实比例。
+      const abs = Math.min(1, value / gEnv);
       const mean = shape.mean[index] || (value > 0 ? value : 0.02);
       const rel = value / Math.max(0.015, mean);
       shape.mean[index] = mean + (value - mean) * 0.035;

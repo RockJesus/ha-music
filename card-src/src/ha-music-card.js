@@ -6944,6 +6944,7 @@ class HaMusicCard extends LitElement {
       zoneFast: [0, 0, 0],
       zoneSlow: [0, 0, 0],
       zonePulse: [0, 0, 0],
+      zonePeak: [0.5, 0.5, 0.5],
     };
   }
 
@@ -7530,6 +7531,7 @@ class HaMusicCard extends LitElement {
     if (key !== this._spectrumKey) {
       this._spectrumKey = key;
       this._spectrumLevels = new Array(this._spectrumCount).fill(0.12);
+      if (this._audioShape) this._audioShape.zonePeak = [0.5, 0.5, 0.5];
     }
     this._ensureStudioSpectrum();
     const time = now / 1000;
@@ -7547,6 +7549,11 @@ class HaMusicCard extends LitElement {
       const zoneFast = shape.zoneFast || (shape.zoneFast = [0, 0, 0]);
       const zoneSlow = shape.zoneSlow || (shape.zoneSlow = [0, 0, 0]);
       const zonePulse = shape.zonePulse || (shape.zonePulse = [0, 0, 0]);
+      const zonePeak = shape.zonePeak || (shape.zonePeak = [0.5, 0.5, 0.5]);
+      for (let zone = 0; zone < 3; zone += 1) {
+        zonePeak[zone] = Math.max(liveBands[zone] || 0, zonePeak[zone] * 0.996);
+      }
+      this._zonePeak = zonePeak;
       for (let band = 0; band < this._bandLevels.length; band += 1) {
         const current = this._bandLevels[band] || 0;
         const target = liveBands[band] || 0;
@@ -7579,11 +7586,23 @@ class HaMusicCard extends LitElement {
         const drive = this._bandLevels[zone] || 0;
         const pulse = this._zonePulse?.[zone] || 0;
         // 录音频谱本身随频率下降，高频块即使有瞬态也容易被压在底部。
-        // 三块分别做感知增益，让中/高段也能在常规音量下看到明显起伏；
-        // 不是声学测量值，只用于视觉平衡，仍以本段真实能量驱动。
-        const viewGain = [1, 1.06, 1.3][zone];
+        // 每段用自己最近 5 秒左右的峰值做半自适应归一化：低频保持绝对值，
+        // 中频少量、高频多量抬升，让小能量曲子的高频也能看到独立起伏。
+        // 只调显示高度，不改变后端频段能量与瞬态判断。
+        const zonePeak = shape.zonePeak?.[zone] || 0.5;
+        const autoTarget = clamp(
+          target / Math.max(0.22, zonePeak * 1.1),
+          0,
+          1.15
+        );
+        const blend = [0.04, 0.42, 0.78][zone];
+        const displayTarget = target * (1 - blend) + autoTarget * blend;
+        // 高频本身弱时，不能再被“本段平均能量”二次压低；三块用不同的
+        // 驱动下限：低频保留强冲击，中频略抬底，高频抬高底但保留瞬态。
+        const driveBase = [0.48, 0.55, 0.72][zone];
+        const driveGain = [0.62, 0.55, 0.3][zone];
         target = clamp(
-          target * viewGain * (0.48 + drive * 0.62) * (0.88 + pulse * 0.34),
+          displayTarget * (driveBase + drive * driveGain) * (0.88 + pulse * 0.34),
           0.03,
           1
         );

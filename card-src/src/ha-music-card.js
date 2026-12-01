@@ -420,6 +420,11 @@ class HaMusicCard extends LitElement {
       };
     }
     if (trackChanged) this._resetProgressTrack();
+    // 换歌/换播放器时把频谱的自适应均值一起清掉：上一首的 per-band 均值
+    // 留到新歌开头，会让所有柱子同时被相对增益顶到同一高度。
+    if (trackChanged || (prior && prior.entityId !== entityId)) {
+      this._resetAudioShape();
+    }
     if (this._settleSeekPending(state, attrs, trackChanged)) this.requestUpdate();
     // 切歌立即重绘，并同步解析当前封面，不依赖下一次整卡 updated()。
     if (trackChanged) this.requestUpdate();

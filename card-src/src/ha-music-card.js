@@ -7232,7 +7232,11 @@ class HaMusicCard extends LitElement {
       // 不再把高能频段一律裁到 0.60：那会让相邻柱子拿到相同绝对值，
       // 叠加相对分量后整段又变成一堵平墙。保留每根柱子的真实比例。
       const abs = Math.min(1, value / gEnv);
-      const mean = shape.mean[index] || (value > 0 ? value : 0.02);
+      // 新歌第一帧若把每根柱子的均值初始化成它自己，rel 会恒等于 1，
+      // 三频同时吃满相对增益，整排又变成一堵平墙。用全局峰值的固定比例
+      // 作为初始基线，让第一帧就保留柱子之间的高低差。
+      const mean =
+        shape.mean[index] || (value > 0 ? Math.max(0.02, gEnv * 0.32) : 0.02);
       const rel = value / Math.max(0.015, mean);
       shape.mean[index] = mean + (value - mean) * 0.035;
       const dd = Math.pow(d, 0.6);

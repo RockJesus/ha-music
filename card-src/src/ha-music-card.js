@@ -7417,7 +7417,10 @@ class HaMusicCard extends LitElement {
       trail = this._spectrumTrail = new Array(count).fill(0);
     }
     if (!idle && !fusion) {
-      const lowGrad = grads?.[0] || this._spectrumGrad || accent[0];
+      // 残影用偏冷的紫罗兰色，和低频实柱的暖色渐变拉开前后层。
+      const trailGrad = ctx.createLinearGradient(0, 0, Math.max(1, split[0] * cell), 0);
+      trailGrad.addColorStop(0, "#6E5BFF");
+      trailGrad.addColorStop(1, "#B388FF");
       for (let index = 0; index < split[0]; index += 1) {
         const level = clamp(Number(levels[index]) || 0, 0.02, 1);
         const prev = Number(trail[index]) || 0;
@@ -7426,8 +7429,8 @@ class HaMusicCard extends LitElement {
         if (ghost <= level + 0.04) continue;
         const x = index * cell + (cell - barWidth) / 2 - 1;
         const ghostH = Math.max(2, ghost * barArea);
-        ctx.fillStyle = lowGrad;
-        ctx.globalAlpha = 0.16 + (ghost - level) * 0.12;
+        ctx.fillStyle = trailGrad;
+        ctx.globalAlpha = 0.20 + (ghost - level) * 0.14;
         ctx.fillRect(x, height - ghostH, barWidth + 2, ghostH);
       }
     }

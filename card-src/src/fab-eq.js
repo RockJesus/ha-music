@@ -72,12 +72,38 @@ function paint(canvas, bars, glow) {
     const t = Math.abs(Math.sin(angle));
     const color = blend(accent[0], accent[1], t);
     const alpha = 0.5 + v * 0.48;
-    // 柱底保留少量 alpha，让每一根柱都从根部可见；若从 0 渐入，
-    // 短柱只剩外端几个像素，整圈会退化成虚线，看起来像音柱缺失。
     const x0 = R + c * startR;
     const y0 = R + s * startR;
     const x1 = R + c * (startR + len);
     const y1 = R + s * (startR + len);
+    // 低频段（靠近 12 点 / 6 点）加一层冷白余韵，和下方频谱的残影同款：
+    // 比实柱更淡更粗、回落更慢，鼓点砸下去后柱尖外面还有一圈余光。
+    if (!state.ringGhost || state.ringGhost.length !== barCount) {
+      state.ringGhost = new Array(barCount).fill(0);
+    }
+    const gPrev = state.ringGhost[i] || 0;
+    const g = v > gPrev ? v : gPrev * 0.93;
+    state.ringGhost[i] = g;
+    const lowZone = clamp((t - 0.58) / 0.42, 0, 1);
+    if (lowZone > 0.05 && g > 0.08) {
+      const ghostLen = Math.min(
+        3.2 + Math.pow(g, 1.05) * maxLen,
+        Math.max(0.6, maxLen),
+      );
+      const gx1 = R + c * (startR + ghostLen);
+      const gy1 = R + s * (startR + ghostLen);
+      ctx.shadowBlur = 0;
+      ctx.shadowColor = "transparent";
+      ctx.strokeStyle = rgba(parseHex("#B9B4FF"), (0.09 + (g - v) * 0.12) * lowZone);
+      ctx.lineWidth = (state.lineWidth || 3) * 1.7;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(gx1, gy1);
+      ctx.stroke();
+      ctx.shadowBlur = glowOn ? 5 + glow * 7 : 0;
+    }
+    // 柱底保留少量 alpha，让每一根柱都从根部可见；若从 0 渐入，
+    // 短柱只剩外端几个像素，整圈会退化成虚线，看起来像音柱缺失。
     const grad = ctx.createLinearGradient(x0, y0, x1, y1);
     grad.addColorStop(0, rgba(color, alpha * 0.22));
     grad.addColorStop(0.18, rgba(color, alpha * 0.28));

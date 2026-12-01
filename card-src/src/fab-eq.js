@@ -34,7 +34,7 @@ function rgba(color, alpha) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-function paint(canvas, bars, glow) {
+function paint(canvas, bars, glow, step = 1) {
   const state = states.get(canvas);
   if (!state?.ctx) return;
   const { ctx } = state;
@@ -82,7 +82,7 @@ function paint(canvas, bars, glow) {
       state.ringGhost = new Array(barCount).fill(0);
     }
     const gPrev = state.ringGhost[i] || 0;
-    const g = v > gPrev ? v : gPrev * 0.9;
+    const g = v > gPrev ? v : gPrev * Math.pow(0.9, step);
     state.ringGhost[i] = g;
     const lowZone = clamp((t - 0.58) / 0.42, 0, 1);
     if (lowZone > 0.05 && g > 0.08) {
@@ -242,6 +242,13 @@ function frame(canvas, now) {
     state.raf = nextFrame((ts) => frame(canvas, ts));
     return;
   }
+  // 帧间隔换算：手机 30fps、桌面 60fps，按固定“每帧”衰减会让拖尾时长差一倍。
+  // 统一按 60fps 为基准折算，两端观感一致。
+  const dt = state.prevNow
+    ? Math.min(0.1, Math.max(0.008, (now - state.prevNow) / 1000))
+    : 1 / 60;
+  state.prevNow = now;
+  const step = dt * 60;
   state.lastPaint = now;
 
   const t = state.position + Math.max(0, now - state.since) / 1000;
@@ -301,14 +308,17 @@ function frame(canvas, now) {
     bars[i] = clamp(base + transient + 0.04 * bandEnergy, 0, 1);
   }
 
+  const rise = 1 - Math.pow(0.28, step);
+  const fall = 1 - Math.pow(0.76, step);
   for (let i = 0; i < barCount; i += 1) {
     const prev = state.smooth[i] || 0;
     const target = bars[i] || 0;
-    state.smooth[i] = target > prev ? prev + (target - prev) * 0.72 : prev + (target - prev) * 0.24;
+    state.smooth[i] =
+      target > prev ? prev + (target - prev) * rise : prev + (target - prev) * fall;
   }
 
   const glow = Math.min(1, low * 1.05 + kick * 0.4 + bandEnergy * 0.22);
-  paint(canvas, state.smooth, glow);
+  paint(canvas, state.smooth, glow, step);
   const scale = 1 + Math.min(0.085, low * 0.05 + kick * 0.05 + bandEnergy * 0.025);
   setBeat(
     state.root,

@@ -7086,6 +7086,12 @@ class HaMusicCard extends LitElement {
           this._studioRms = Number(event.rms) || 0;
           this._studioBeat = clamp(Number(event.beat) || 0, 0, 1);
           this._studioBeatAt = Date.now();
+          // 安静段（峰值与 RMS 都低）开始计时，连续 1.5 秒后柱子主动收底。
+          if (this._studioPeak < 0.09 && this._studioRms < 0.05) {
+            if (!this._studioQuiet) this._studioQuiet = Date.now();
+          } else {
+            this._studioQuiet = 0;
+          }
           this._studioFrames = Number(event.frames) || 0;
           this._studioAt = Date.now();
         },
@@ -7272,6 +7278,18 @@ class HaMusicCard extends LitElement {
       const puls =
         mix * (1 - 0.18 * kickW * (1 - shape.beatEnv)) + 0.12 * shape.beatEnv * kickW;
       bars[index] = clamp(puls * gain * (1 + 0.12 * punch), 0, 1);
+    }
+    // 连续安静超过 1.5 秒：柱子主动收到底（0.8 秒内归零），
+    // 否则暂停/间奏里会一直挂着上一段的柱高，看起来像没停下来。
+    if (this._studioQuiet) {
+      const quietFor = Date.now() - this._studioQuiet;
+      if (quietFor > 1500) {
+        const collapse = clamp((quietFor - 1500) / 800, 0, 1);
+        for (let index = 0; index < count; index += 1) {
+          bars[index] *= 1 - collapse;
+        }
+        shape.beatEnv *= 1 - collapse;
+      }
     }
     shape.punch = punch;
     shape.low = clamp((bars[0] + bars[1] + bars[2]) / 3, 0, 1);

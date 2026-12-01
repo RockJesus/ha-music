@@ -7427,7 +7427,11 @@ class HaMusicCard extends LitElement {
         const ghost = Math.max(level, prev * 0.93);
         trail[index] = ghost;
         if (ghost <= level + 0.04) continue;
-        const x = index * cell + (cell - barWidth) / 2 - 1;
+        // 残影比实柱横向散开，越高的尾迹越宽，形成低频向外扩散的锥形。
+        const spread = clamp((ghost - level) * 5, 0.6, 2.4);
+        const ghostW = barWidth + spread * 2;
+        const baseX = index * cell + (cell - barWidth) / 2;
+        const x = baseX - (ghostW - barWidth) / 2;
         const ghostH = Math.max(2, ghost * barArea);
         const ghostTop = height - ghostH;
         const ghostAlpha = 0.20 + (ghost - level) * 0.14;
@@ -7435,14 +7439,14 @@ class HaMusicCard extends LitElement {
         // 顶部 2px 分两级淡出，残影顶端不会像实柱一样齐平收口。
         if (ghostH > 5) {
           ctx.globalAlpha = ghostAlpha * 0.36;
-          ctx.fillRect(x, ghostTop, barWidth + 2, 1);
+          ctx.fillRect(x, ghostTop, ghostW, 1);
           ctx.globalAlpha = ghostAlpha * 0.68;
-          ctx.fillRect(x, ghostTop + 1, barWidth + 2, 1);
+          ctx.fillRect(x, ghostTop + 1, ghostW, 1);
           ctx.globalAlpha = ghostAlpha;
-          ctx.fillRect(x, ghostTop + 2, barWidth + 2, ghostH - 2);
+          ctx.fillRect(x, ghostTop + 2, ghostW, ghostH - 2);
         } else {
           ctx.globalAlpha = ghostAlpha;
-          ctx.fillRect(x, ghostTop, barWidth + 2, ghostH);
+          ctx.fillRect(x, ghostTop, ghostW, ghostH);
         }
       }
     }

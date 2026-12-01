@@ -82,7 +82,7 @@ function paint(canvas, bars, glow) {
       state.ringGhost = new Array(barCount).fill(0);
     }
     const gPrev = state.ringGhost[i] || 0;
-    const g = v > gPrev ? v : gPrev * 0.93;
+    const g = v > gPrev ? v : gPrev * 0.9;
     state.ringGhost[i] = g;
     const lowZone = clamp((t - 0.58) / 0.42, 0, 1);
     if (lowZone > 0.05 && g > 0.08) {
@@ -468,6 +468,11 @@ export function syncFabEq(canvas, root, media = {}) {
 
   const seed = [media.title, media.artist, media.album].filter(Boolean).join("|") || "ha-music";
   state.hash = hashString(seed);
+  // 切歌时清掉环上残影，否则上一首最后一下鼓的余光会悬在柱尖外面。
+  if (state.trackSeed !== seed) {
+    state.trackSeed = seed;
+    state.ringGhost = null;
+  }
   state.period = 1.7 + ((state.hash >>> 8) % 90) / 100;
   state.phase = ((state.hash % 360) / 360) * Math.PI * 2;
   state.energy = 0.55 + ((state.hash >>> 16) % 100) / 220;

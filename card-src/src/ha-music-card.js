@@ -7238,10 +7238,12 @@ class HaMusicCard extends LitElement {
       const mix = abs * (1 - weight) + ag * weight;
       // 真实低频能量普遍较高，原来的 1.77 倍增益会把整段低频一起顶到 1，
       // 柱高变成一堵平墙。压低到 1.10（低频）/0.92（高频），保留频段内部差异。
-      const gain = 0.92 + 0.18 * (1 - d);
+      const gain = 0.94 + 0.08 * (1 - d);
       const kickW = Math.pow(1 - d, 2);
+      // 低谷统一加同样的节拍抬升，会在鼓点上把整段低频一起顶成平墙；
+      // 低频的冲击已经由逐柱 lowPulse 负责，这里只留一点整体呼吸。
       const puls =
-        mix * (1 - 0.28 * kickW * (1 - shape.beatEnv)) + 0.65 * shape.beatEnv * kickW;
+        mix * (1 - 0.18 * kickW * (1 - shape.beatEnv)) + 0.12 * shape.beatEnv * kickW;
       bars[index] = clamp(puls * gain * (1 + 0.12 * punch), 0, 1);
     }
     shape.punch = punch;

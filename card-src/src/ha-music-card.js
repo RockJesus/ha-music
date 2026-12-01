@@ -6932,6 +6932,7 @@ class HaMusicCard extends LitElement {
   }
 
   _resetAudioShape() {
+    this._spectrumTrail = null;
     this._bandLevels = Object.assign([0.18, 0.14, 0.1], { live: false });
     this._bandPeaks = [0, 0, 0];
     this._zonePulse = [0, 0, 0];
@@ -7409,6 +7410,27 @@ class HaMusicCard extends LitElement {
     const progress = fusion ? this._fusionPercent() : -1;
     const dimColor = "rgba(126, 108, 160, 0.55)";
     const zoneStarts = [0, split[0], split[1], count];
+    // 低频余韵层：底鼓结束后保留一条逐渐变暗、略宽于当前柱的残影，
+    // 模拟真实音箱低频振膜惯性的拖尾，而不是只靠慢回落把柱子拉高。
+    let trail = this._spectrumTrail;
+    if (!Array.isArray(trail) || trail.length !== count) {
+      trail = this._spectrumTrail = new Array(count).fill(0);
+    }
+    if (!idle && !fusion) {
+      const lowGrad = grads?.[0] || this._spectrumGrad || accent[0];
+      for (let index = 0; index < split[0]; index += 1) {
+        const level = clamp(Number(levels[index]) || 0, 0.02, 1);
+        const prev = Number(trail[index]) || 0;
+        const ghost = Math.max(level, prev * 0.93);
+        trail[index] = ghost;
+        if (ghost <= level + 0.04) continue;
+        const x = index * cell + (cell - barWidth) / 2 - 1;
+        const ghostH = Math.max(2, ghost * barArea);
+        ctx.fillStyle = lowGrad;
+        ctx.globalAlpha = 0.16 + (ghost - level) * 0.12;
+        ctx.fillRect(x, height - ghostH, barWidth + 2, ghostH);
+      }
+    }
     for (let index = 0; index < count; index += 1) {
       const zone = index < split[0] ? 0 : index < split[1] ? 1 : 2;
       const level = clamp(Number(levels[index]) || 0, 0.02, 1);

@@ -692,7 +692,9 @@ export const cardStyles = css`
   .hm-vis {
     position: relative;
     flex: 0 0 auto;
-    height: clamp(22px, 5.6cqi, 38px);
+    /* 宽屏下给频谱更多垂直空间：38px 时三频的强弱差被压成一条细带，
+       54px 后低频重量、中频人声和高频镲片的层次才拉得开；窄卡仍按容器收缩。 */
+    height: clamp(28px, 6.4cqi, 54px);
     overflow: hidden;
     mask-image: linear-gradient(
       90deg,

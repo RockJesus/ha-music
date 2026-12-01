@@ -7438,9 +7438,9 @@ class HaMusicCard extends LitElement {
       const labels = String(this._hass?.language || "").toLowerCase().startsWith("zh")
         ? ["低频", "中频", "高频"]
         : ["LOW", "MID", "HIGH"];
-      ctx.font = '600 7.5px "Segoe UI", "PingFang SC", system-ui, sans-serif';
+      ctx.font = '600 8.5px "Segoe UI", "PingFang SC", system-ui, sans-serif';
       ctx.textBaseline = "top";
-      ctx.fillStyle = "rgba(255, 255, 255, 0.46)";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
       for (let zone = 0; zone < 3; zone += 1) {
         const span = zoneStarts[zone + 1] - zoneStarts[zone];
         if (span * cell < 34) continue;

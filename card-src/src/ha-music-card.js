@@ -7595,12 +7595,16 @@ class HaMusicCard extends LitElement {
           0,
           1.15
         );
-        const blend = [0.04, 0.42, 0.78][zone];
+        // 高频自适应还要看本段当前强度：真实高频已经很强时减少抬升，
+        // 避免把高频推得比低/中还高；只有在高频本身很弱时才大幅补足。
+        const presence = clamp((drive - 0.18) / 0.42, 0, 1);
+        const blend =
+          zone === 2 ? 0.55 + 0.35 * (1 - presence) : [0.04, 0.42, 0][zone];
         const displayTarget = target * (1 - blend) + autoTarget * blend;
         // 高频本身弱时，不能再被“本段平均能量”二次压低；三块用不同的
         // 驱动下限：低频保留强冲击，中频略抬底，高频抬高底但保留瞬态。
-        const driveBase = [0.48, 0.55, 0.72][zone];
-        const driveGain = [0.62, 0.55, 0.3][zone];
+        const driveBase = [0.48, 0.55, 0.7][zone];
+        const driveGain = [0.62, 0.55, 0.32][zone];
         target = clamp(
           displayTarget * (driveBase + drive * driveGain) * (0.88 + pulse * 0.34),
           0.03,

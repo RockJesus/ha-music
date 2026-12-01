@@ -7190,7 +7190,7 @@ class HaMusicCard extends LitElement {
       });
   }
 
-  _shapeAudioBars(raw) {
+  _shapeAudioBars(raw, step = 1) {
     const count = raw.length;
     const shape = this._ensureAudioShape(count);
     const split = this._spectrumZoneSplit(count);
@@ -7211,11 +7211,11 @@ class HaMusicCard extends LitElement {
       }
     }
     // 全局慢包络留住频段之间的相对差异；低频再走快/慢双包络做冲击检测。
-    const gEnv = Math.max(peak, shape.peak * 0.978, 0.05);
+    const gEnv = Math.max(peak, shape.peak * Math.pow(0.978, step), 0.05);
     shape.peak = gEnv;
     const low = lowCount ? lowSum / lowCount : 0;
-    shape.lowFast += (low - shape.lowFast) * 0.42;
-    shape.lowSlow += (low - shape.lowSlow) * 0.052;
+    shape.lowFast += (low - shape.lowFast) * (1 - Math.pow(0.58, step));
+    shape.lowSlow += (low - shape.lowSlow) * (1 - Math.pow(0.948, step));
     let punch =
       shape.lowSlow > 0.001 ? (shape.lowFast - shape.lowSlow) / shape.lowSlow : 0;
     punch = clamp(punch, 0, 1.6);
@@ -7227,10 +7227,10 @@ class HaMusicCard extends LitElement {
       if (delta > 0) flux += delta;
       shape.prev[index] = raw[index] || 0;
     }
-    shape.fluxMean += (flux - shape.fluxMean) * 0.04;
+    shape.fluxMean += (flux - shape.fluxMean) * (1 - Math.pow(0.96, step));
     let beat = shape.fluxMean > 0.004 ? flux / (shape.fluxMean * 2.6) - 0.4 : 0;
     beat = clamp(beat, 0, 1);
-    shape.beatEnv = beat > shape.beatEnv ? beat : shape.beatEnv * 0.86;
+    shape.beatEnv = beat > shape.beatEnv ? beat : shape.beatEnv * Math.pow(0.86, step);
 
     const bars = new Array(count);
     for (let index = 0; index < count; index += 1) {
@@ -7641,7 +7641,7 @@ class HaMusicCard extends LitElement {
     // 频谱只由 ha_music_studio 集成提供：没有任何本地 Web Audio 分析。
     const studioReady = this._studioSpectrumReady();
     const studioRaw = studioReady ? this._resampleStudioBands(count) : null;
-    const studioShaped = studioRaw ? this._shapeAudioBars(studioRaw) : null;
+    const studioShaped = studioRaw ? this._shapeAudioBars(studioRaw, bandStep) : null;
     const studioTargets = studioShaped?.bars || null;
     const liveBands = studioReady ? this._studioBandTriplet() : null;
     // 集成按 30fps 推帧，但手机 WebView 会掉帧、桌面高刷会更快。

@@ -1863,21 +1863,16 @@ class HaMusicCard extends LitElement {
   }
 
   async _resumePlay(entityId) {
-    const state = this._state(entityId)?.state;
-    const idle = !state || ["idle", "off", "standby", "unknown", "unavailable"].includes(state);
     const contentId = this._trackContentId(entityId);
-    // 待机/关机时队列里本来就没有可恢复的条目：先发 media_play 只会换来一条错误弹窗。
-    if (idle) {
-      if (contentId && (await this._startTrackOnPlayer(entityId, contentId))) return true;
-      this._notify(translator(this._hass?.language)("queueEmpty"));
-      return false;
-    }
+    // Music Assistant 把暂停映射成 idle，此时队列与进度都还在：
+    // 一律先发 media_play 续播（保留暂停位置），只有队列条目真的丢了才回退到 play_media 重播。
     try {
       await this._call("media_play", {}, "media_player", entityId);
       return true;
     } catch (error) {
       if (contentId && (await this._startTrackOnPlayer(entityId, contentId))) return true;
-      this._notify(this._playErrorText(error));
+      if (!contentId) this._notify(translator(this._hass?.language)("queueEmpty"));
+      else this._notify(this._playErrorText(error));
       return false;
     }
   }

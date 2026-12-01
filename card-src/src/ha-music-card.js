@@ -7602,13 +7602,13 @@ class HaMusicCard extends LitElement {
         // 三段的跟随速度也要分开：低频慢起慢落、保留重量；中频居中；
         // 高频快起快落，镲片和齿音才有“闪一下”的颗粒感。
         const attackUp = [0.48, 0.46, 0.58][band] ?? 0.42;
-        const attackDown = [0.13, 0.17, 0.22][band] ?? 0.16;
+        const attackDown = [0.11, 0.17, 0.22][band] ?? 0.16;
         const attack = target > current ? attackUp : attackDown;
         this._bandLevels[band] = current + (target - current) * attack;
         // 低/中/高各跑一套快慢包络：哪一段的能量突然抬头，就只推高那一段，
         // 不再用“整首曲子的低频冲击”统一带动全部柱子。
         const fastUp = [0.52, 0.55, 0.64][band] ?? 0.52;
-        const fastDown = [0.16, 0.18, 0.24][band] ?? 0.18;
+        const fastDown = [0.14, 0.18, 0.24][band] ?? 0.18;
         zoneFast[band] += (target - zoneFast[band]) * (target > zoneFast[band] ? fastUp : fastDown);
         zoneSlow[band] += (target - zoneSlow[band]) * 0.055;
         zonePulse[band] = clamp(
@@ -7700,7 +7700,7 @@ class HaMusicCard extends LitElement {
           const prev = Number(lowPrev[index]) || raw;
           const rise = Math.max(0, raw - prev);
           lowPrev[index] = raw;
-          lowPulse[index] = Math.max(clamp(rise * 12, 0, 1), lowPulse[index] * 0.90);
+          lowPulse[index] = Math.max(clamp(rise * 12, 0, 1), lowPulse[index] * 0.92);
         }
         // 中频的人声、弦乐与鼓面起音同样逐柱记录，避免整段一起抬。
         if (zone === 1 && studioRaw) {

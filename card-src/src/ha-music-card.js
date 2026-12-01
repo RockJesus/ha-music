@@ -7411,6 +7411,22 @@ class HaMusicCard extends LitElement {
         ctx.fillRect(x, y, barWidth, barHeight);
       }
     }
+    // 峰值保持帽：薄薄一条亮线记录近一秒的峰值，再缓慢回落。
+    // 瞬态过去后仍能看出刚才哪几根柱子真正冲高。
+    const peaks = this._spectrumPeaks;
+    if (!idle && peaks && peaks.length === count) {
+      ctx.fillStyle = "rgba(255, 255, 255, 0.52)";
+      for (let index = 0; index < count; index += 1) {
+        const zone = index < split[0] ? 0 : index < split[1] ? 1 : 2;
+        const peak = clamp(Number(peaks[index]) || 0, 0.02, 1);
+        const level = clamp(Number(levels[index]) || 0, 0.02, 1);
+        // 只在峰值明显高于当前柱高时画帽，避免整排变成一条白线。
+        if (peak < level + 0.035) continue;
+        const x = zoneGap * zone + index * cell + (cell - barWidth) / 2;
+        const capY = Math.max(1, height - peak * barArea - 1.5);
+        ctx.fillRect(x, capY, barWidth, 1.4);
+      }
+    }
     ctx.globalAlpha = 1;
     if (labelH) {
       const labels = String(this._hass?.language || "").toLowerCase().startsWith("zh")
@@ -7532,6 +7548,7 @@ class HaMusicCard extends LitElement {
     if (key !== this._spectrumKey) {
       this._spectrumKey = key;
       this._spectrumLevels = new Array(this._spectrumCount).fill(0.12);
+      this._spectrumPeaks = null;
       if (this._audioShape) this._audioShape.zonePeak = [0.5, 0.5, 0.5];
     }
     this._ensureStudioSpectrum();
@@ -7726,6 +7743,14 @@ class HaMusicCard extends LitElement {
       const attack = target > current ? (studioTargets ? 0.72 : 0.52) : studioTargets ? 0.22 : 0.24;
       const next = current + (target - current) * (1 - Math.exp(-attack * dt * 60));
       levels[index] = next;
+    }
+    const peaks = this._spectrumPeaks;
+    if (!peaks || peaks.length !== count) {
+      this._spectrumPeaks = levels.slice();
+    } else {
+      for (let index = 0; index < count; index += 1) {
+        peaks[index] = Math.max(levels[index], (peaks[index] || 0) * 0.985);
+      }
     }
     this._drawSpectrum(levels);
     this._spectrumRaf = nextFrame((nextNow) => this._spectrumTick(nextNow));

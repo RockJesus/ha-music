@@ -310,6 +310,7 @@ class HaMusicLyric extends HTMLElement {
     this._poll = null;
     this._press = null;
     this._pressTimer = null;
+    this._closeTimer = 0;
     this._drag = null;
     this._dragging = false;
     this._onPointerDown = (event) => this._handlePointerDown(event);
@@ -641,6 +642,11 @@ class HaMusicLyric extends HTMLElement {
       this._pressTimer = null;
       if (this._press) this._beginDrag();
     }, HOLD_MS);
+    // 长按不放（1.1 秒且没有移动）直接关闭悬浮歌词；拖动或松手都会取消。
+    this._closeTimer = window.setTimeout(() => {
+      this._closeTimer = 0;
+      if (this._press && !this._press.moved) this._removeSelf();
+    }, 1100);
   }
 
   _beginDrag() {
@@ -802,6 +808,7 @@ class HaMusicLyric extends HTMLElement {
   }
 
   _removeSelf() {
+    this._clearPress();
     this._closeMenu();
     saveLyricDockPref({
       enabled: false,
@@ -826,6 +833,10 @@ class HaMusicLyric extends HTMLElement {
     if (!this._dragging) {
       if (Math.hypot(dx, dy) > 8) {
         this._press.moved = true;
+        if (this._closeTimer) {
+          clearTimeout(this._closeTimer);
+          this._closeTimer = 0;
+        }
         this._clearPress();
       }
       return;
@@ -844,6 +855,10 @@ class HaMusicLyric extends HTMLElement {
     if (this._pressTimer) {
       clearTimeout(this._pressTimer);
       this._pressTimer = null;
+    }
+    if (this._closeTimer) {
+      clearTimeout(this._closeTimer);
+      this._closeTimer = 0;
     }
     if (this._dragging) {
       this._savePosition();
@@ -865,6 +880,10 @@ class HaMusicLyric extends HTMLElement {
     if (this._pressTimer) {
       clearTimeout(this._pressTimer);
       this._pressTimer = null;
+    }
+    if (this._closeTimer) {
+      clearTimeout(this._closeTimer);
+      this._closeTimer = 0;
     }
     this._press = null;
   }

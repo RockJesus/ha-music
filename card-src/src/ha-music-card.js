@@ -7644,6 +7644,14 @@ class HaMusicCard extends LitElement {
     const studioShaped = studioRaw ? this._shapeAudioBars(studioRaw) : null;
     const studioTargets = studioShaped?.bars || null;
     const liveBands = studioReady ? this._studioBandTriplet() : null;
+    // 集成按 30fps 推帧，但手机 WebView 会掉帧、桌面高刷会更快。
+    // 包络统一按帧间隔折算（以 33.3ms 为基准），跨设备跟手速度才一致。
+    const nowMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const dtMs = this._bandFrameAt
+      ? Math.min(200, Math.max(8, nowMs - this._bandFrameAt))
+      : 33.3;
+    this._bandFrameAt = nowMs;
+    const bandStep = dtMs / 33.3;
     if (liveBands) {
       this._bandLevels.live = true;
       this._spectrumLevels.live = true;
@@ -7652,7 +7660,7 @@ class HaMusicCard extends LitElement {
       const zonePulse = shape.zonePulse || (shape.zonePulse = [0, 0, 0]);
       const zonePeak = shape.zonePeak || (shape.zonePeak = [0.5, 0.5, 0.5]);
       for (let zone = 0; zone < 3; zone += 1) {
-        zonePeak[zone] = Math.max(liveBands[zone] || 0, zonePeak[zone] * 0.996);
+        zonePeak[zone] = Math.max(liveBands[zone] || 0, zonePeak[zone] * Math.pow(0.996, bandStep));
       }
       this._zonePeak = zonePeak;
       for (let band = 0; band < this._bandLevels.length; band += 1) {
@@ -7662,14 +7670,16 @@ class HaMusicCard extends LitElement {
         // 高频快起快落，镲片和齿音才有“闪一下”的颗粒感。
         const attackUp = [0.48, 0.46, 0.58][band] ?? 0.42;
         const attackDown = [0.11, 0.17, 0.22][band] ?? 0.16;
-        const attack = target > current ? attackUp : attackDown;
+        const attackBase = target > current ? attackUp : attackDown;
+        const attack = 1 - Math.pow(1 - attackBase, bandStep);
         this._bandLevels[band] = current + (target - current) * attack;
         // 低/中/高各跑一套快慢包络：哪一段的能量突然抬头，就只推高那一段，
         // 不再用“整首曲子的低频冲击”统一带动全部柱子。
-        const fastUp = [0.52, 0.55, 0.64][band] ?? 0.52;
-        const fastDown = [0.14, 0.18, 0.24][band] ?? 0.18;
-        zoneFast[band] += (target - zoneFast[band]) * (target > zoneFast[band] ? fastUp : fastDown);
-        zoneSlow[band] += (target - zoneSlow[band]) * 0.055;
+        const fastUpBase = [0.52, 0.55, 0.64][band] ?? 0.52;
+        const fastDownBase = [0.14, 0.18, 0.24][band] ?? 0.18;
+        const fastBase = target > zoneFast[band] ? fastUpBase : fastDownBase;
+        zoneFast[band] += (target - zoneFast[band]) * (1 - Math.pow(1 - fastBase, bandStep));
+        zoneSlow[band] += (target - zoneSlow[band]) * (1 - Math.pow(0.945, bandStep));
         zonePulse[band] = clamp(
           (zoneFast[band] - zoneSlow[band]) / Math.max(0.06, zoneSlow[band]),
           0,
@@ -7681,9 +7691,11 @@ class HaMusicCard extends LitElement {
       this._bandLevels.live = false;
       this._spectrumLevels.live = false;
       for (let band = 0; band < this._bandLevels.length; band += 1) {
-        this._bandLevels[band] = Math.max(0.06, this._bandLevels[band] * 0.9);
+        this._bandLevels[band] = Math.max(0.06, this._bandLevels[band] * Math.pow(0.9, bandStep));
       }
-      this._zonePulse = (this._zonePulse || [0, 0, 0]).map((value) => value * 0.9);
+      this._zonePulse = (this._zonePulse || [0, 0, 0]).map(
+        (value) => value * Math.pow(0.9, bandStep)
+      );
     }
     // 高频噪声/镲片常常铺满整段，逐柱看起来是“一面平墙”。这里检测高段
     // 内部的离散度：越平均越像噪底，就越少做自适应抬升，保留原本的强弱差。

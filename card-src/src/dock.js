@@ -1139,6 +1139,7 @@ class HaMusicMini extends HTMLElement {
     this._poll = null;
     this._press = null;
     this._pressTimer = null;
+    this._closeTimer = 0;
     this._drag = null;
     this._dragging = false;
     this._suppressClick = false;
@@ -1570,6 +1571,12 @@ class HaMusicMini extends HTMLElement {
       this._pressTimer = null;
       if (this._press) this._beginDrag();
     }, 360);
+    // 长按不放（1.1 秒且没有移动）直接关闭这个悬浮播放器；
+    // 一旦开始拖动或松手就取消，不影响原来的拖动操作。
+    this._closeTimer = window.setTimeout(() => {
+      this._closeTimer = 0;
+      if (this._press && !this._press.moved) this._removeSelf();
+    }, 1100);
   }
 
   _beginDrag() {
@@ -1605,6 +1612,10 @@ class HaMusicMini extends HTMLElement {
     if (!this._dragging) {
       if (Math.hypot(dx, dy) > 8) {
         this._press.moved = true;
+        if (this._closeTimer) {
+          window.clearTimeout(this._closeTimer);
+          this._closeTimer = 0;
+        }
         if (this._pressTimer) {
           window.clearTimeout(this._pressTimer);
           this._pressTimer = null;
@@ -1658,6 +1669,10 @@ class HaMusicMini extends HTMLElement {
       window.clearTimeout(this._pressTimer);
       this._pressTimer = null;
     }
+    if (this._closeTimer) {
+      window.clearTimeout(this._closeTimer);
+      this._closeTimer = 0;
+    }
     if (this._dragging) {
       this._saveCurrentPosition();
       this._releasePointer();
@@ -1684,6 +1699,10 @@ class HaMusicMini extends HTMLElement {
     if (this._pressTimer) {
       window.clearTimeout(this._pressTimer);
       this._pressTimer = null;
+    }
+    if (this._closeTimer) {
+      window.clearTimeout(this._closeTimer);
+      this._closeTimer = 0;
     }
     this._press = null;
   }
@@ -1895,6 +1914,7 @@ class HaMusicMini extends HTMLElement {
   }
 
   _removeSelf() {
+    this._clearPress();
     const mode = this._mode;
     this._closeRemoveMenu();
     const pref = loadDockPref() || { modes: [], entities: {}, themes: {} };

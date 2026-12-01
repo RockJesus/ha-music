@@ -7610,6 +7610,8 @@ class HaMusicCard extends LitElement {
     const hiPulse = shape.hiPulse || (shape.hiPulse = new Array(count).fill(0));
     const lowPrev = shape.lowPrev || (shape.lowPrev = new Array(count).fill(0));
     const lowPulse = shape.lowPulse || (shape.lowPulse = new Array(count).fill(0));
+    const midPrev = shape.midPrev || (shape.midPrev = new Array(count).fill(0));
+    const midPulse = shape.midPulse || (shape.midPulse = new Array(count).fill(0));
     for (let index = 0; index < count; index += 1) {
       let target;
       if (studioTargets) {
@@ -7652,6 +7654,14 @@ class HaMusicCard extends LitElement {
           lowPrev[index] = raw;
           lowPulse[index] = Math.max(clamp(rise * 12, 0, 1), lowPulse[index] * 0.86);
         }
+        // 中频的人声、弦乐与鼓面起音同样逐柱记录，避免整段一起抬。
+        if (zone === 1 && studioRaw) {
+          const raw = Number(studioRaw[index]) || 0;
+          const prev = Number(midPrev[index]) || raw;
+          const rise = Math.max(0, raw - prev);
+          midPrev[index] = raw;
+          midPulse[index] = Math.max(clamp(rise * 11, 0, 1), midPulse[index] * 0.85);
+        }
         if (zone === 2 && studioRaw) {
           const raw = Number(studioRaw[index]) || 0;
           const prev = Number(hiPrev[index]) || raw;
@@ -7667,6 +7677,9 @@ class HaMusicCard extends LitElement {
         if (zone === 0) {
           // 低频圆头保留峰值余量，避免底鼓冲击全部撞顶。
           target = clamp(Math.min(target, 0.9) + lowPulse[index] * 0.14, 0.03, 1);
+        }
+        if (zone === 1) {
+          target = clamp(Math.min(target, 0.86) + midPulse[index] * 0.12, 0.03, 1);
         }
         if (zone === 2) {
           // 高频密集时先把底墙压到 0.82，给逐柱瞬态留出可见空间。

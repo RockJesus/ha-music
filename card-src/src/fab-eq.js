@@ -263,6 +263,10 @@ function frame(canvas, now) {
         (0.08 + 0.9 * drive) *
         (0.7 + 0.3 * (0.5 + 0.5 * wobble)) *
         (0.78 + 0.22 * (0.5 + 0.5 * shimmer));
+      // 左右两端是高频，镲片一来容易顶到最大半径，整圈变成一根圆环。
+      // 越靠边允许的上限越低，用 tanh 软收敛而不是硬截断，柱高仍有层次。
+      const edgeCap = 1 - 0.28 * Math.pow(d, 2);
+      base = edgeCap * Math.tanh(base / edgeCap);
     } else {
       const band = Math.pow(1 - d, 1.05);
       base = (0.16 + 0.68 * band) * (0.62 + 0.38 * (0.5 + 0.5 * wobble));

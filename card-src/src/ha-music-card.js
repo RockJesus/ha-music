@@ -7394,8 +7394,7 @@ class HaMusicCard extends LitElement {
     const radius = Math.min(1.5, barWidth / 2);
     const accent = this._spectrumAccent();
     const mobile = this._isMobileUi();
-    const labelH = !fusion && height >= 34 ? 11 : 0;
-    const barArea = Math.max(4, height - labelH);
+    const barArea = Math.max(4, height);
     const grads = this._spectrumZoneGradients(width, split, count, zoneGap);
     const fallbackKey = `${accent[0]}|${accent[1]}|${width}`;
     if (!grads && (!this._spectrumGrad || this._spectrumGradKey !== fallbackKey)) {
@@ -7409,7 +7408,6 @@ class HaMusicCard extends LitElement {
     // 让一根频谱条同时承担“实时响应 + 播放进度”两种语义。
     const progress = fusion ? this._fusionPercent() : -1;
     const dimColor = "rgba(126, 108, 160, 0.55)";
-    const zoneStarts = [0, split[0], split[1], count];
     // 低频余韵层：底鼓结束后保留一条逐渐变暗、略宽于当前柱的残影，
     // 模拟真实音箱低频振膜惯性的拖尾，而不是只靠慢回落把柱子拉高。
     let trail = this._spectrumTrail;
@@ -7493,20 +7491,6 @@ class HaMusicCard extends LitElement {
       }
     }
     ctx.globalAlpha = 1;
-    if (labelH) {
-      const labels = String(this._hass?.language || "").toLowerCase().startsWith("zh")
-        ? ["低频", "中频", "高频"]
-        : ["LOW", "MID", "HIGH"];
-      ctx.font = '600 8.5px "Segoe UI", "PingFang SC", system-ui, sans-serif';
-      ctx.textBaseline = "top";
-      ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
-      for (let zone = 0; zone < 3; zone += 1) {
-        const span = zoneStarts[zone + 1] - zoneStarts[zone];
-        if (span * cell < 34) continue;
-        const x = zoneGap * zone + 2;
-        ctx.fillText(labels[zone], x, 0.5);
-      }
-    }
   }
 
 

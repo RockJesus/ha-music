@@ -257,6 +257,10 @@ class HaMusicCard extends LitElement {
     this._webBusy = false;
     this._webAutoFailed = false;
     this._webAutoStarted = false;
+    // 自动连接：同一窗口只由第一张卡负责，页面隐藏时不连、回到前台再补。
+    this._webAutoTimer = null;
+    this._webAutoScheduled = false;
+    this._webAutoOwner = null;
     this._webLastState = "";
     this._webPlayerId = "";
     this._webExposeError = "";
@@ -376,6 +380,7 @@ class HaMusicCard extends LitElement {
     this._hass = hass;
     if (!hass) return;
     this._pinLocalWebEntityFromStates();
+    this._scheduleAutoWebPlayer();
     if (!this._webNameResolved) this._resolveWebPlayerName();
     if (this._webPlayer?.connected && this._webEntity) {
       const webState = hass.states?.[this._webEntity]?.state || "";
@@ -575,6 +580,9 @@ class HaMusicCard extends LitElement {
         this._webEntity = keepEntity;
         this.requestUpdate();
       }
+      // 后台被回收或首次加载时页面不可见：回到前台再补一次自动连接。
+      this._webAutoScheduled = false;
+      this._scheduleAutoWebPlayer();
     };
     document.addEventListener("visibilitychange", this._onVisibilityChange);
     this._unlockWebAudio = () => {
@@ -634,6 +642,15 @@ class HaMusicCard extends LitElement {
     this._chipDrag = null;
     this._chipOrderStyles = null;
     this._chipOrderCommitPending = false;
+    if (this._webAutoTimer) clearTimeout(this._webAutoTimer);
+    this._webAutoTimer = null;
+    this._webAutoScheduled = false;
+    if (this._webAutoOwner === this) {
+      this._webAutoOwner = null;
+      if (window.__haMusicWebPlayerOwner === this) {
+        window.__haMusicWebPlayerOwner = null;
+      }
+    }
     if (this._webEntityTimer) clearTimeout(this._webEntityTimer);
     this._webEntityTimer = null;
     if (this._localWebSyncTimer) clearTimeout(this._localWebSyncTimer);
@@ -2791,9 +2808,59 @@ class HaMusicCard extends LitElement {
     return models.size === 1 ? [...models][0] : "";
   }
 
+  /**
+   * 页面打开后静默连上本机 Web 播放器。
+   * Sendspin 握手不需要用户手势，真正的出声仍等第一次 pointerdown 解锁，
+   * 所以这里不会触发浏览器的自动播放拦截。
+   */
+  _scheduleAutoWebPlayer() {
+    if (this._config?.web_player_auto === false) return;
+    if (this._isPreviewContext()) return;
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+      return;
+    }
+    if (this._webAutoScheduled || this._webBusy || this._webPlayer?.connected) return;
+    if (this._webAutoOff()) return;
+    // 同一页面可能放多张 ha-music 卡片；Web 播放器按浏览器身份只有一份，
+    // 由第一张活着的卡负责连接，其它卡只读实体，避免互踢重连。
+    const owner = window.__haMusicWebPlayerOwner;
+    if (owner && owner !== this && owner.isConnected !== false) return;
+    window.__haMusicWebPlayerOwner = this;
+    this._webAutoOwner = this;
+    this._webAutoScheduled = true;
+    if (this._webAutoTimer) clearTimeout(this._webAutoTimer);
+    this._webAutoTimer = setTimeout(() => {
+      this._webAutoTimer = null;
+      if (!this._webAutoScheduled) return;
+      this._webAutoScheduled = false;
+      if (document.visibilityState === "hidden") return;
+      if (this._webPlayer?.connected) return;
+      this._connectWebPlayer({ auto: true });
+    }, 1800);
+  }
+
+  /** 用户手动断开过：本次页面会话不再自动重连，避免刚点断就弹回来。 */
+  _webAutoOff() {
+    try {
+      return sessionStorage.getItem("ha-music:web-auto-off") === "1";
+    } catch {
+      return false;
+    }
+  }
+
+  _setWebAutoOff(off) {
+    try {
+      if (off) sessionStorage.setItem("ha-music:web-auto-off", "1");
+      else sessionStorage.removeItem("ha-music:web-auto-off");
+    } catch {
+      // ignore storage errors
+    }
+  }
+
   async _connectWebPlayer(options = {}) {
     const auto = Boolean(options?.auto);
     if (this._webBusy || this._webPlayer?.connected) return;
+    if (!auto) this._setWebAutoOff(false);
     this._webBusy = true;
     this._webAutoFailed = false;
     const beforeIds = new Set(this._maPlayers.map((player) => player.player_id));
@@ -3096,6 +3163,7 @@ class HaMusicCard extends LitElement {
   }
 
   _disconnectWebPlayer(silent = false) {
+    if (!silent) this._setWebAutoOff(true);
     this._clearWebRegisterRetry();
     this._webExposeError = "";
     const webEntity = this._webEntity || this._localWebEntity;

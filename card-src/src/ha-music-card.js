@@ -261,6 +261,8 @@ class HaMusicCard extends LitElement {
     this._webAutoTimer = null;
     this._webAutoScheduled = false;
     this._webAutoOwner = null;
+    this._webAutoTries = 0;
+    this._webAutoRetryTimer = null;
     this._webLastState = "";
     this._webPlayerId = "";
     this._webExposeError = "";
@@ -644,6 +646,8 @@ class HaMusicCard extends LitElement {
     this._chipOrderCommitPending = false;
     if (this._webAutoTimer) clearTimeout(this._webAutoTimer);
     this._webAutoTimer = null;
+    if (this._webAutoRetryTimer) clearTimeout(this._webAutoRetryTimer);
+    this._webAutoRetryTimer = null;
     this._webAutoScheduled = false;
     if (this._webAutoOwner === this) {
       this._webAutoOwner = null;
@@ -2836,7 +2840,25 @@ class HaMusicCard extends LitElement {
       if (document.visibilityState === "hidden") return;
       if (this._webPlayer?.connected) return;
       this._connectWebPlayer({ auto: true });
-    }, 1800);
+    }, this._webAutoTries === 0 ? 900 : 0);
+  }
+
+  /**
+   * 自动连接失败时退避重试：首屏弱网/集成刚加载都可能一次连不上，
+   * 最多补两次，间隔 15 秒；用户手动断开或隐藏页面不再重试。
+   */
+  _scheduleWebAutoRetry() {
+    if (this._webAutoTries >= 2) return;
+    if (this._webAutoRetryTimer) return;
+    if (this._webAutoOff()) return;
+    this._webAutoTries += 1;
+    this._webAutoRetryTimer = setTimeout(() => {
+      this._webAutoRetryTimer = null;
+      this._webAutoScheduled = false;
+      if (document.visibilityState === "hidden") return;
+      if (this._webPlayer?.connected) return;
+      this._connectWebPlayer({ auto: true });
+    }, 15000);
   }
 
   /** 用户手动断开过：本次页面会话不再自动重连，避免刚点断就弹回来。 */
@@ -2849,6 +2871,13 @@ class HaMusicCard extends LitElement {
   }
 
   _setWebAutoOff(off) {
+    if (off) {
+      if (this._webAutoTimer) clearTimeout(this._webAutoTimer);
+      this._webAutoTimer = null;
+      if (this._webAutoRetryTimer) clearTimeout(this._webAutoRetryTimer);
+      this._webAutoRetryTimer = null;
+      this._webAutoScheduled = false;
+    }
     try {
       if (off) sessionStorage.setItem("ha-music:web-auto-off", "1");
       else sessionStorage.removeItem("ha-music:web-auto-off");
@@ -2906,6 +2935,11 @@ class HaMusicCard extends LitElement {
       // outside a user gesture and abort the handshake.
       await player.connect();
       this._webAutoStarted = true;
+      this._webAutoTries = 0;
+      if (this._webAutoRetryTimer) {
+        clearTimeout(this._webAutoRetryTimer);
+        this._webAutoRetryTimer = null;
+      }
       if (!auto) this._notify(translator(this._hass?.language)("webPlayerConnected"));
       this._webBusy = false;
       this.requestUpdate();
@@ -2930,6 +2964,7 @@ class HaMusicCard extends LitElement {
       this._webAutoFailed = true;
       if (auto) {
         console.warn("HA Music: auto web player failed", error);
+        this._scheduleWebAutoRetry();
       } else {
         this._notify(
           `${translator(this._hass?.language)("webPlayerFailed")}: ${

@@ -7612,6 +7612,7 @@ class HaMusicCard extends LitElement {
     // 高频噪声/镲片常常铺满整段，逐柱看起来是“一面平墙”。这里检测高段
     // 内部的离散度：越平均越像噪底，就越少做自适应抬升，保留原本的强弱差。
     let highUniform = 0;
+    let highRawMax = 0;
     if (studioTargets) {
       const split = this._spectrumZoneSplit(count);
       const from = split[1];
@@ -7623,6 +7624,7 @@ class HaMusicCard extends LitElement {
           const value = Number(studioRaw[index]) || 0;
           sum += value;
           sumSq += value * value;
+          if (value > highRawMax) highRawMax = value;
         }
         const mean = sum / n;
         const sd = Math.sqrt(Math.max(0, sumSq / n - mean * mean));
@@ -7711,8 +7713,18 @@ class HaMusicCard extends LitElement {
           target = clamp(Math.min(target, 0.86) + midPulse[index] * 0.12, 0.03, 1);
         }
         if (zone === 2) {
-          // 高频密集时先把底墙压到 0.82，给逐柱瞬态留出可见空间。
-          target = clamp(Math.min(target, 0.82) + hiPulse[index] * 0.16, 0.03, 1);
+          // 高频能量强时，很多柱子会一起撞到 0.82 的硬顶，画成一堵平墙。
+          // 用本帧高频原始形状给每根柱子一个 0.68–0.84 的软顶：
+          // 噪底高的柱子顶得低，镲片/齿音顶得高，饱和时也能保留差异。
+          const hRaw = Number(studioRaw?.[index]) || 0;
+          const hNorm =
+            highRawMax > 0.05 ? clamp(hRaw / highRawMax, 0, 1) : 0.45;
+          const hCap = 0.68 + 0.16 * Math.pow(hNorm, 0.75);
+          target = clamp(
+            Math.min(target, hCap) + hiPulse[index] * (0.08 + 0.10 * hNorm),
+            0.03,
+            1
+          );
         }
       } else {
         const band = index < count / 3 ? 0 : index < (count * 2) / 3 ? 1 : 2;

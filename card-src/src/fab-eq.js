@@ -241,11 +241,17 @@ function frame(canvas, now) {
       // 12 点/6 点是低频，左右两侧是高频。把整条频谱按这个角度位置连续映射，
       // 不再只取 3 个段值，外圈 192 根柱子每根对应一个真实频段。
       const bandCount = state.bands.length;
-      const bandIndex = Math.min(
-        bandCount - 1,
-        Math.max(0, Math.round(d * (bandCount - 1))),
+      // 连续插值，避免 48 段映射到 192 根柱子时出现 4 根一组的台阶。
+      const bandPos = d * (bandCount - 1);
+      const bandLo = Math.floor(bandPos);
+      const bandHi = Math.min(bandCount - 1, bandLo + 1);
+      const bandMix = bandPos - bandLo;
+      const drive = clamp(
+        (state.bands[bandLo] || 0) * (1 - bandMix) +
+          (state.bands[bandHi] || 0) * bandMix,
+        0,
+        1,
       );
-      const drive = clamp(state.bands[bandIndex] || 0, 0, 1);
       base =
         (0.08 + 0.9 * drive) *
         (0.7 + 0.3 * (0.5 + 0.5 * wobble)) *

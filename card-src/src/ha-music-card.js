@@ -7591,14 +7591,14 @@ class HaMusicCard extends LitElement {
         let sum = 0;
         let sumSq = 0;
         for (let index = from; index < count; index += 1) {
-          const value = Number(studioTargets[index]) || 0;
+          const value = Number(studioRaw[index]) || 0;
           sum += value;
           sumSq += value * value;
         }
         const mean = sum / n;
         const sd = Math.sqrt(Math.max(0, sumSq / n - mean * mean));
         const cv = mean > 0.02 ? sd / mean : 0;
-        highUniform = clamp((0.3 - cv) / 0.22, 0, 1);
+        highUniform = clamp((0.42 - cv) / 0.24, 0, 1);
       }
       shape.highUniform = (shape.highUniform || 0) * 0.82 + highUniform * 0.18;
     } else {
@@ -7631,7 +7631,7 @@ class HaMusicCard extends LitElement {
         let blend =
           (zone === 2 ? 0.55 + 0.35 * (1 - presence) : [0.04, 0.42, 0][zone]) *
           activity;
-        if (zone === 2) blend *= 1 - 0.5 * (shape.highUniform || 0);
+        if (zone === 2) blend *= 1 - 0.55 * (shape.highUniform || 0);
         const displayTarget = target * (1 - blend) + autoTarget * blend;
         // 高频本身弱时，不能再被“本段平均能量”二次压低；三块用不同的
         // 驱动下限：低频保留强冲击，中频略抬底，高频抬高底但保留瞬态。

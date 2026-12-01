@@ -7580,6 +7580,30 @@ class HaMusicCard extends LitElement {
       }
       this._zonePulse = (this._zonePulse || [0, 0, 0]).map((value) => value * 0.9);
     }
+    // 高频噪声/镲片常常铺满整段，逐柱看起来是“一面平墙”。这里检测高段
+    // 内部的离散度：越平均越像噪底，就越少做自适应抬升，保留原本的强弱差。
+    let highUniform = 0;
+    if (studioTargets) {
+      const split = this._spectrumZoneSplit(count);
+      const from = split[1];
+      const n = count - from;
+      if (n > 2) {
+        let sum = 0;
+        let sumSq = 0;
+        for (let index = from; index < count; index += 1) {
+          const value = Number(studioTargets[index]) || 0;
+          sum += value;
+          sumSq += value * value;
+        }
+        const mean = sum / n;
+        const sd = Math.sqrt(Math.max(0, sumSq / n - mean * mean));
+        const cv = mean > 0.02 ? sd / mean : 0;
+        highUniform = clamp((0.3 - cv) / 0.22, 0, 1);
+      }
+      shape.highUniform = (shape.highUniform || 0) * 0.82 + highUniform * 0.18;
+    } else {
+      shape.highUniform = (shape.highUniform || 0) * 0.9;
+    }
     for (let index = 0; index < count; index += 1) {
       let target;
       if (studioTargets) {
@@ -7604,9 +7628,10 @@ class HaMusicCard extends LitElement {
         // 本段接近静音时不做自适应放大，否则会把一点点底噪抬成整段柱墙。
         // 只有本段真实能量超过约 5% 才开始接入归一化，15% 后完全生效。
         const activity = clamp((drive - 0.05) / 0.1, 0, 1);
-        const blend =
+        let blend =
           (zone === 2 ? 0.55 + 0.35 * (1 - presence) : [0.04, 0.42, 0][zone]) *
           activity;
+        if (zone === 2) blend *= 1 - 0.5 * (shape.highUniform || 0);
         const displayTarget = target * (1 - blend) + autoTarget * blend;
         // 高频本身弱时，不能再被“本段平均能量”二次压低；三块用不同的
         // 驱动下限：低频保留强冲击，中频略抬底，高频抬高底但保留瞬态。

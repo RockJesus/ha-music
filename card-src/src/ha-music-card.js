@@ -7426,7 +7426,8 @@ class HaMusicCard extends LitElement {
         const prev = Number(trail[index]) || 0;
         const ghost = Math.max(level, prev * 0.93);
         trail[index] = ghost;
-        if (ghost <= level + 0.04) continue;
+        // 只有真正的低频冲击才留尾迹，安静段的细小浮动不再铺出零散紫雾。
+        if (ghost <= level + 0.08) continue;
         // 残影比实柱横向散开，越高的尾迹越宽，形成低频向外扩散的锥形。
         const spread = clamp((ghost - level) * 5, 0.6, 2.4);
         const ghostW = barWidth + spread * 2;

@@ -7084,6 +7084,8 @@ class HaMusicCard extends LitElement {
             : null;
           this._studioPeak = Number(event.peak) || 0;
           this._studioRms = Number(event.rms) || 0;
+          this._studioBeat = clamp(Number(event.beat) || 0, 0, 1);
+          this._studioBeatAt = Date.now();
           this._studioFrames = Number(event.frames) || 0;
           this._studioAt = Date.now();
         },
@@ -7230,6 +7232,13 @@ class HaMusicCard extends LitElement {
     shape.fluxMean += (flux - shape.fluxMean) * (1 - Math.pow(0.96, step));
     let beat = shape.fluxMean > 0.004 ? flux / (shape.fluxMean * 2.6) - 0.4 : 0;
     beat = clamp(beat, 0, 1);
+    // 后端已经按 30fps 算好通量节拍，优先用它；超过 500ms 没新帧再退回本地估计。
+    if (
+      Number.isFinite(this._studioBeat) &&
+      Date.now() - (this._studioBeatAt || 0) < 500
+    ) {
+      beat = clamp(this._studioBeat, 0, 1);
+    }
     shape.beatEnv = beat > shape.beatEnv ? beat : shape.beatEnv * Math.pow(0.86, step);
 
     const bars = new Array(count);

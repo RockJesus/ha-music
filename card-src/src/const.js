@@ -1,6 +1,6 @@
 // HA Music —— 常量、主题、特性位、文案
 
-export const CARD_VERSION = "2.66.4";
+export const CARD_VERSION = "2.66.5";
 export const CARD_TYPE = "ha-music";
 export const CARD_NAME = "HA Music";
 
@@ -206,6 +206,7 @@ const EN = {
   webPlayerRetry: "Retry",
   webPlayerDelay: "Sync delay",
   webSyncError: "Sync error",
+  webPlayerReconnect: "Reconnect",
   themeTitle: "Theme",
   soundFx: "Sound effects",
   soundFxHint: "Applies to the playing track",
@@ -317,6 +318,7 @@ const ZH = {
   webPlayerRetry: "重试",
   webPlayerDelay: "同步延迟",
   webSyncError: "同步异常",
+  webPlayerReconnect: "重新连接",
   themeTitle: "主题",
   soundFx: "音效",
   soundFxHint: "作用于正在播放的音乐",

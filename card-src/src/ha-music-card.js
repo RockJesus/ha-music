@@ -276,6 +276,7 @@ class HaMusicCard extends LitElement {
     this._webClientId = webPlayerClientId();
     this._webPlayerState = null;
     this._webDelayMs = 0;
+    this._webSyncState = "";
     this._webEntityTimer = null;
     this._localWebEntity = "";
     this._localWebSyncTimer = null;
@@ -2885,6 +2886,11 @@ class HaMusicCard extends LitElement {
       // 真正的假死场景：socket 活着，但实体在 HA 里长期 unavailable
       // （HA/Music Assistant 重启后丢了注册）。此时补一次注册即可恢复，
       // 不需要重开会话，也就不会打断正在播放的音频。
+      const syncState = this._webPlayer?.player?.playerState || "";
+      if (syncState !== this._webSyncState) {
+        this._webSyncState = syncState;
+        this.requestUpdate();
+      }
       const state = this._hass?.states?.[this._webEntity]?.state;
       if (!this._webEntity || state === "unavailable" || state === "unknown") {
         this._webHealthMiss += 1;
@@ -2896,6 +2902,33 @@ class HaMusicCard extends LitElement {
       this._webRegisterRound = 0;
       this._exposeWebPlayer({ auto: true, force: true }).catch(() => {});
     }, 30000);
+  }
+
+  /**
+   * 同步异常时重建会话：不碰其它卡片，只把自己这份 Sendspin 会话丢弃重开。
+   * 断开走 silent，避免把「用户手动断开」的标记写死，否则不会再自动连。
+   */
+  async _rebuildWebSession() {
+    if (this._webBusy) return;
+    this._webBusy = true;
+    this.requestUpdate();
+    this._webAutoFailed = false;
+    this._webSyncState = "";
+    try {
+      await this._disconnectWebPlayer(true);
+      this._webAutoOff = false;
+      this._webAutoTries = 0;
+      this._webAutoScheduled = false;
+      if (this._webAutoTimer) {
+        clearTimeout(this._webAutoTimer);
+        this._webAutoTimer = null;
+      }
+      window.__haMusicWebPlayerOwner = null;
+      await this._connectWebPlayer({ auto: true });
+    } finally {
+      this._webBusy = false;
+      this.requestUpdate();
+    }
   }
 
   _stopWebHealthWatch() {
@@ -3281,6 +3314,7 @@ class HaMusicCard extends LitElement {
     this._webPlayerId = "";
     this._webEntity = "";
     this._webPlayerState = null;
+    this._webSyncState = "";
     this._localWebEntity = "";
     this._webAutoStarted = false;
     this._webAutoFailed = false;
@@ -3353,7 +3387,15 @@ class HaMusicCard extends LitElement {
                     @click=${() => this._retryWebRegistration()}
                   >
                     ${t("webPlayerRetry")}
-                  </button>`}
+                  </button>`}${this._webPlayer?.player?.playerState === "error"
+                ? html`<button
+                    class="hm-player-btn"
+                    data-role="web-rebuild"
+                    @click=${() => this._rebuildWebSession()}
+                  >
+                    ${t("webPlayerReconnect")}
+                  </button>`
+                : ""}
               <button
                 class="hm-player-btn"
                 data-role="web-disconnect"

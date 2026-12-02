@@ -1,6 +1,6 @@
 // HA Music —— 常量、主题、特性位、文案
 
-export const CARD_VERSION = "2.67.4";
+export const CARD_VERSION = "2.67.5";
 export const CARD_TYPE = "ha-music";
 export const CARD_NAME = "HA Music";
 

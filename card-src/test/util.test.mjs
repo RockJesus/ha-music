@@ -1,25 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  clamp,
-  formatTime,
-  hasFeature,
-  hexToHsl,
-  mixHsl,
-  normalizeArt,
-  readMedia,
-  readQueue,
-  readMassQueueItems,
-  readMaQueueDetails,
-  visualizerFrame,
-  canTapSpectrumAudio,
-  normalizeSpectrumPlaylist,
-  findSpectrumTrack,
-  trackMatchScore,
-  pickPlayingEntity,
-  pickAutoFollowEntity,
-  dropIndexFromRects,
-} from "../src/util.js";
+import { clamp, formatTime, hasFeature, hexToHsl, mixHsl, normalizeArt, readMedia, readQueue, readMassQueueItems, readMaQueueDetails, visualizerFrame, canTapSpectrumAudio, normalizeSpectrumPlaylist, findSpectrumTrack, trackMatchScore, pickPlayingEntity, pickAutoFollowEntity, dropIndexFromRects, ringBandHit } from "../src/util.js";
 import { mediaClassLabel } from "../src/const.js";
 
 test("formatTime 处理常规与异常值", () => {
@@ -435,4 +416,21 @@ test("dropIndexFromRects 忽略无效矩形", () => {
   const rects = [{ left: Number.NaN, width: 60 }, { left: 100, width: 60 }];
   assert.equal(dropIndexFromRects(rects, 120), 1);
   assert.equal(dropIndexFromRects([], 40), 0);
+});
+
+// 封面点击 vs 环形拖拽的边界：圆内与四角必须归点击，带子起点必须在圆外光环之外。
+test("ringBandHit keeps the cover circle as a pure tap target", () => {
+  const R = 173;
+  // 封面内、正右缘、以及正方形的四个外角（对角距离 1.414R）都不能命中环形带
+  assert.equal(ringBandHit(0, 0, R, R + 24), null);
+  assert.equal(ringBandHit(R - 2, 0, R, R + 24), null);
+  assert.equal(ringBandHit(R, 0, R, R + 24), null);
+  assert.equal(ringBandHit(R * 0.707, R * 0.707, R, R + 24), null);
+  // 圆外 6px 光环内仍然算点击
+  assert.equal(ringBandHit(R + 5, 0, R, R + 24), null);
+  // 光环之外才是拖进度带
+  assert.equal(ringBandHit(R + 10, 0, R, R + 24), R + 10);
+  assert.equal(ringBandHit(R + 24, 0, R, R + 24), R + 24);
+  // 远超外圈不命中
+  assert.equal(ringBandHit(R + 60, 0, R, R + 24), null);
 });

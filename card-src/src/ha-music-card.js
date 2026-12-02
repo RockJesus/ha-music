@@ -36,6 +36,8 @@ import {
   pickPlayingEntity,
   pickAutoFollowEntity,
   dropIndexFromRects,
+  COVER_TAP_HALO,
+  ringBandHit,
 } from "./util.js";
 import { paletteFor } from "./palette.js";
 import { nextFrame, cancelFrame } from "./tick.js";
@@ -2257,7 +2259,7 @@ class HaMusicCard extends LitElement {
     const rect = cover.getBoundingClientRect();
     const dx = event.clientX - (rect.left + rect.width / 2);
     const dy = event.clientY - (rect.top + rect.height / 2);
-    if (!rect.width || Math.hypot(dx, dy) > rect.width / 2 + 6) return;
+    if (!rect.width || Math.hypot(dx, dy) > rect.width / 2 + COVER_TAP_HALO) return;
     this._coverCue("tap");
     this._togglePlay();
   }
@@ -2350,10 +2352,10 @@ class HaMusicCard extends LitElement {
     const radius = rect.width / 2;
     const eqRect = root?.querySelector?.(".hm-cover-eq")?.getBoundingClientRect?.();
     const outer = Math.max(radius + 16, eqRect?.width ? eqRect.width / 2 : radius + 56);
-    const dist = Math.hypot(event.clientX - cx, event.clientY - cy);
-    // 起点必须落在封面外 6px 之外：封面本体（含圆形按钮外接的四个角）永远是播放/暂停，
-    // 否则手指点在封面右缘或右上/右下角时会被判成“拖进度”，preventDefault 顺手吞掉 click。
-    if (dist < radius + 6 || dist > outer + 10) return null;
+    // 起点必须落在封面外 COVER_TAP_HALO（6px）之外：封面本体（含圆形按钮外接的四个角）
+    // 永远是播放/暂停，否则手指点在封面右缘或四角时会被判成“拖进度”，preventDefault 吞掉 click。
+    const dist = ringBandHit(event.clientX - cx, event.clientY - cy, radius, outer);
+    if (dist == null) return null;
     return { cx, cy, radius, outer };
   }
 

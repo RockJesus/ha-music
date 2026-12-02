@@ -555,3 +555,20 @@ export function dropIndexFromRects(rects = [], x = 0) {
   }
   return rects.length;
 }
+
+// 封面点击光环：圆形按钮的可点区域被 border-radius 裁成圆，圆外这一小圈与正方形的
+// 四个外角原本没有任何点击目标，需要由包裹层兜底补一次播放/暂停。
+export const COVER_TAP_HALO = 6;
+
+// 环形进度带命中判断：起点必须在封面半径 + COVER_TAP_HALO 之外，避免封面右缘与四角
+// 被误判成“拖进度”，从而 preventDefault 吞掉点击。返回命中距离，未命中返回 null。
+export function ringBandHit(dx, dy, radius, outer) {
+  const r = Number(radius);
+  const out = Number(outer);
+  if (!r || !Number.isFinite(r)) return null;
+  const dist = Math.hypot(Number(dx) || 0, Number(dy) || 0);
+  const limit = Number.isFinite(out) && out > r ? out : r + 24;
+  if (dist < r + COVER_TAP_HALO) return null;
+  if (dist > limit + 10) return null;
+  return dist;
+}

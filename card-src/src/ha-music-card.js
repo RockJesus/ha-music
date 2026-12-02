@@ -2916,7 +2916,7 @@ class HaMusicCard extends LitElement {
     this._webSyncState = "";
     try {
       await this._disconnectWebPlayer(true);
-      this._webAutoOff = false;
+      this._setWebAutoOff(false);
       this._webAutoTries = 0;
       this._webAutoScheduled = false;
       if (this._webAutoTimer) {

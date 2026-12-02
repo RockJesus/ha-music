@@ -275,6 +275,7 @@ class HaMusicCard extends LitElement {
     this._webName = webPlayerName();
     this._webClientId = webPlayerClientId();
     this._webPlayerState = null;
+    this._webDelayMs = 0;
     this._webEntityTimer = null;
     this._localWebEntity = "";
     this._localWebSyncTimer = null;
@@ -2987,6 +2988,12 @@ class HaMusicCard extends LitElement {
             console.warn("HA Music: web player pairing failed", error);
           });
         },
+        onDelay: (delayMs) => {
+          const next = Math.round(Number(delayMs) || 0);
+          if (next === this._webDelayMs) return;
+          this._webDelayMs = next;
+          this.requestUpdate();
+        },
         onReconnected: () => {
           // 配置保存/配对会让 MA 主动断开 socket，重连后补一次服务端注册即可
           this._exposeWebPlayer({ auto: true }).catch(() => {});
@@ -3286,6 +3293,24 @@ class HaMusicCard extends LitElement {
     if (!silent) this.requestUpdate();
   }
 
+  /**
+   * 已连接时的质量后缀：编码/采样率、同步状态、同步延迟。
+   * 数据全部来自 Sendspin 会话本身，没有额外探测。
+   */
+  _webQualitySuffix(t) {
+    const player = this._webPlayer?.player;
+    const parts = [];
+    const format = player?.currentFormat;
+    if (format?.codec) {
+      const rate = Number(format.sample_rate) || 0;
+      const khz = rate ? `${(rate / 1000).toFixed(1)}kHz` : "";
+      parts.push([String(format.codec).toUpperCase(), khz].filter(Boolean).join(" "));
+    }
+    if (player?.playerState === "error") parts.push(t("webSyncError"));
+    if (this._webDelayMs > 0) parts.push(`${t("webPlayerDelay")} ${this._webDelayMs}ms`);
+    return parts.length ? ` · ${parts.join(" · ")}` : "";
+  }
+
   _renderWebPlayerRow(t) {
     const connected = Boolean(this._webPlayer?.connected);
     const current = Boolean(this._webEntity && this._activeEntity === this._webEntity);
@@ -3301,7 +3326,7 @@ class HaMusicCard extends LitElement {
           <span class="hm-player-sub">
             ${connected
               ? canPlay
-                ? t("webPlayerConnected")
+                ? `${t("webPlayerConnected")}${this._webQualitySuffix(t)}`
                 : this._webExposeError
                   ? t("webPlayerExposeFailed")
                   : t("webPlayerWaitEntity")

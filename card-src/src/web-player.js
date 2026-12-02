@@ -130,13 +130,14 @@ export function webPlayerClientId() {
 }
 
 export class WebPlayer {
-  constructor({ url, name, version, onState, onPairing, onReconnected }) {
+  constructor({ url, name, version, onState, onPairing, onReconnected, onDelay }) {
     this.url = url;
     this.name = name;
     this.version = version;
     this.onState = onState;
     this.onPairing = onPairing;
     this.onReconnected = onReconnected;
+    this.onDelay = onDelay;
     this.player = null;
     this.connected = false;
   }
@@ -172,7 +173,10 @@ export class WebPlayer {
         // card send the token instead of waiting for connect() to resolve.
         this.onPairing?.(event, detail);
       },
-      onDelayCommand: (delayMs) => writeNumber(SYNC_DELAY_KEY, delayMs),
+      onDelayCommand: (delayMs) => {
+        writeNumber(SYNC_DELAY_KEY, delayMs);
+        this.onDelay?.(delayMs);
+      },
       reconnect: {
         baseDelayMs: 1000,
         maxDelayMs: 30000,

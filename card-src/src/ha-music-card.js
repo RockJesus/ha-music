@@ -2195,7 +2195,9 @@ class HaMusicCard extends LitElement {
     if (!press || press.id !== event.pointerId) return;
     const dx = event.clientX - press.x;
     const dy = event.clientY - press.y;
-    if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+    // 手指按住封面时天然会抖 10~20px；阈值太小会把正常“点一下”判成拖动，
+    // 进而吞掉紧随其后的 click。24px 起才算有横滑意图。
+    if (Math.abs(dx) > 24 && Math.abs(dx) > Math.abs(dy) * 1.2) {
       press.moved = true;
       if (!press.captured) {
         press.captured = true;
@@ -2227,7 +2229,7 @@ class HaMusicCard extends LitElement {
       return;
     }
     if (press.captured) this._coverDragCancel();
-    if (press.moved || Math.hypot(dx, dy) > 12) {
+    if (press.moved || Math.hypot(dx, dy) > 28) {
       this._coverSuppressClick = true;
       if (this._coverSuppressTimer) clearTimeout(this._coverSuppressTimer);
       this._coverSuppressTimer = setTimeout(() => {

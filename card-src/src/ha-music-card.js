@@ -7805,26 +7805,6 @@ class HaMusicCard extends LitElement {
       ctx.fillStyle = glow;
       ctx.fillRect(0, height - glowH, width, glowH);
     }
-    // 峰值保持帽：薄薄一条亮线记录近一秒的峰值，再缓慢回落。
-    // 瞬态过去后仍能看出刚才哪几根柱子真正冲高。
-    const peaks = this._spectrumPeaks;
-    if (!idle && peaks && peaks.length === count) {
-      ctx.fillStyle = "rgba(236, 232, 255, 0.26)";
-      for (let index = 0; index < count; index += 1) {
-        const zone = index < split[0] ? 0 : index < split[1] ? 1 : 2;
-        const peak = clamp(Number(peaks[index]) || 0, 0.02, 1);
-        const level = clamp(Number(levels[index]) || 0, 0.02, 1);
-        // 只在峰值明显高于当前柱高时画帽，避免整排变成一条白线。
-        if (peak < level + 0.07) continue;
-        // 高频抖动密集，残留峰值最像噪点：只允许镲片/齿音瞬态留帽。
-        if (zone === 2 && (Number(this._audioShape?.hiPulse?.[index]) || 0) < 0.35) {
-          continue;
-        }
-        const x = zoneGap * zone + index * cell + (cell - barWidth) / 2;
-        const capY = Math.max(1, height - peak * barArea - 1);
-        ctx.fillRect(x, capY, barWidth, 1);
-      }
-    }
     // 频谱外框随节拍轻微呼吸：一条 1px 冷白细边，鼓点亮、间隙暗。
     ctx.globalAlpha = 1;
     if (!idle && typeof ctx.roundRect === "function") {

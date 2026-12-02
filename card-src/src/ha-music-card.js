@@ -1421,6 +1421,7 @@ class HaMusicCard extends LitElement {
     if (force) {
       this._lyricsForceAt = now;
       this._lyricsRefreshing = true;
+      this._notify(translator(this._hass?.language)("lyricsRefreshing"));
       setTimeout(() => {
         if (!this._lyricsRefreshing) return;
         this._lyricsRefreshing = false;

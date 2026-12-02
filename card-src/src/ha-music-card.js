@@ -2333,7 +2333,9 @@ class HaMusicCard extends LitElement {
     const eqRect = root?.querySelector?.(".hm-cover-eq")?.getBoundingClientRect?.();
     const outer = Math.max(radius + 16, eqRect?.width ? eqRect.width / 2 : radius + 56);
     const dist = Math.hypot(event.clientX - cx, event.clientY - cy);
-    if (dist < radius - 2 || dist > outer + 10) return null;
+    // 起点必须落在封面外 6px 之外：封面本体（含圆形按钮外接的四个角）永远是播放/暂停，
+    // 否则手指点在封面右缘或右上/右下角时会被判成“拖进度”，preventDefault 顺手吞掉 click。
+    if (dist < radius + 6 || dist > outer + 10) return null;
     return { cx, cy, radius, outer };
   }
 
@@ -2361,6 +2363,9 @@ class HaMusicCard extends LitElement {
     if (!hasFeature(this._state(), FEATURES.SEEK)) return;
     if (!this._readMedia().duration) return;
     if (this._ringSeeking) return;
+    // 按下点在封面按钮上（包括圆外四角）一律交给封面点击，绝不启动环形拖拽。
+    const path = typeof event.composedPath === "function" ? event.composedPath() : [];
+    if (path.some((node) => node?.classList?.contains?.("hm-cover"))) return;
     const band = this._ringBand(event);
     if (!band) return;
     event.preventDefault();

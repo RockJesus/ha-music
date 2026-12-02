@@ -3345,6 +3345,27 @@ class HaMusicCard extends LitElement {
     return parts.length ? ` · ${parts.join(" · ")}` : "";
   }
 
+  /**
+   * 设备列表副标题：把「没实体」和「实体不可用」拆成两种情况，
+   * 不再统称“没有对应的 HA 实体”，免得在线但掉线的设备被误读。
+   */
+  _maPlayerSubText(player, t, member = false) {
+    const entityId = this._entityForMaPlayer(player);
+    const state = entityId ? this._hass?.states?.[entityId]?.state : "";
+    const parts = [];
+    if (!entityId) {
+      parts.push(t("deviceNoEntity"));
+    } else if (state === "unavailable" || state === "unknown") {
+      parts.push(t("deviceEntityOffline"));
+    } else {
+      parts.push(member ? t("groupMember") : player.state || t("idle"));
+    }
+    if (player.group_members?.length) {
+      parts.push(`${player.group_members.length} ${t("groupUnits")}`);
+    }
+    return parts.join(" · ");
+  }
+
   _renderWebPlayerRow(t) {
     const connected = Boolean(this._webPlayer?.connected);
     const current = Boolean(this._webEntity && this._activeEntity === this._webEntity);
@@ -7034,11 +7055,7 @@ class HaMusicCard extends LitElement {
                             <span class="hm-player-sub">
                               ${isLeader
                                 ? `${player.group_members?.length || 1} ${t("groupUnits")}`
-                                : `${player.available === false ? t("deviceUnavailable") : member ? t("groupMember") : player.state || t("idle")}${
-                                    player.group_members?.length
-                                      ? ` · ${player.group_members.length} ${t("groupUnits")}`
-                                      : ""
-                                  }`}
+                                : this._maPlayerSubText(player, t, member)}
                             </span>
                           </div>
                         </div>

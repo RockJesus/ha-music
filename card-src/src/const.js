@@ -1,6 +1,6 @@
 // HA Music —— 常量、主题、特性位、文案
 
-export const CARD_VERSION = "2.66.6";
+export const CARD_VERSION = "2.66.7";
 export const CARD_TYPE = "ha-music";
 export const CARD_NAME = "HA Music";
 
@@ -187,6 +187,8 @@ const EN = {
   groupUnits: "devices",
   groupLeaderMissing: "Select a Music Assistant player first",
   deviceUnavailable: "No Home Assistant entity for this player",
+  deviceNoEntity: "Not linked to a Home Assistant entity",
+  deviceEntityOffline: "Entity unavailable",
   playersEmpty: "No players available",
   webPlayer: "This device",
   webPlayerHint: "Play audio in this browser",
@@ -299,6 +301,8 @@ const ZH = {
   groupUnits: "台设备",
   groupLeaderMissing: "请先选择 Music Assistant 播放器",
   deviceUnavailable: "该播放器没有对应的 Home Assistant 实体",
+  deviceNoEntity: "未接入 Home Assistant 实体",
+  deviceEntityOffline: "实体不可用",
   playersEmpty: "没有可用播放器",
   webPlayer: "此设备",
   webPlayerHint: "在这台设备的浏览器里播放",

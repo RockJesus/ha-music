@@ -3103,7 +3103,7 @@ export const cardStyles = css`
     background: rgba(255, 255, 255, 0.06);
     font-size: 9px;
     letter-spacing: 0.02em;
-    color: rgba(246, 248, 255, 0.58);
+    color: rgba(246, 248, 255, 0.66);
     pointer-events: none;
     white-space: nowrap;
   }
@@ -3118,9 +3118,9 @@ export const cardStyles = css`
     border-radius: 999px;
     border: 1px solid rgba(255, 255, 255, 0.1);
     background: rgba(255, 255, 255, 0.04);
-    font-size: 9px;
+    font-size: 9.5px;
     letter-spacing: 0.04em;
-    color: rgba(246, 248, 255, 0.5);
+    color: rgba(246, 248, 255, 0.66);
     pointer-events: none;
     white-space: nowrap;
   }

@@ -7784,12 +7784,6 @@ class HaMusicCard extends LitElement {
       } else {
         ctx.fillRect(x, y, barWidth, barHeight);
       }
-      // 柱顶加一层极淡的亮面，让柱体从“色块”变成有灯管的实体感。
-      if (!idle && played && barHeight >= 4) {
-        ctx.globalAlpha = (mobile ? 0.16 : 0.20) + level * 0.10;
-        ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
-        ctx.fillRect(x + radius * 0.6, y, Math.max(1, barWidth - radius * 1.2), 1.2);
-      }
     }
     // 底部呼吸光：沿频谱基线铺一层极淡的冷白渐隐，强度跟整体能量走。
     if (!idle) {

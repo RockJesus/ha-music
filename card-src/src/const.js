@@ -1,6 +1,6 @@
 // HA Music —— 常量、主题、特性位、文案
 
-export const CARD_VERSION = "2.67.5";
+export const CARD_VERSION = "2.67.6";
 export const CARD_TYPE = "ha-music";
 export const CARD_NAME = "HA Music";
 
@@ -204,6 +204,7 @@ const EN = {
   webPlayerExposeFailed: "Connected, but registering with Home Assistant failed",
   webPlayerExposePending: "Connected; registering with Home Assistant…",
   webPlayerFailed: "Could not start the browser player",
+  autoSwitchPlayer: "Switched to",
   webPlayerAutoFailed: "Automatic browser player connection failed",
   webPlayerRetry: "Retry",
   webPlayerRetrying: "Retrying connection",
@@ -319,6 +320,7 @@ const ZH = {
   webPlayerExposeFailed: "已连接，但注册到 Home Assistant 失败",
   webPlayerExposePending: "已连接，正在注册到 Home Assistant…",
   webPlayerFailed: "本机浏览器播放器启动失败",
+  autoSwitchPlayer: "已切换到",
   webPlayerAutoFailed: "本机浏览器播放器自动连接失败",
   webPlayerRetry: "重试",
   webPlayerRetrying: "正在重试连接",

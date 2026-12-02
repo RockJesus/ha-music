@@ -1840,7 +1840,36 @@ class HaMusicCard extends LitElement {
       this._guard(this._call("media_pause"));
       return;
     }
+    // 当前播放器掉线（MA 端未连回、实体 unavailable）时，按一下不该静默失败：
+    // 若列表里还有可用的同类播放器，先切过去再播放，并提示切换到了谁。
+    if (!state || state === "unavailable" || state === "unknown") {
+      const fallback = this._firstLiveEntity();
+      if (fallback && fallback !== this._eid()) {
+        const name = friendlyName(this._hass, fallback, fallback);
+        this._switchEntity(fallback, false);
+        this._notify(
+          `${translator(this._hass?.language)("autoSwitchPlayer")} ${name}`.slice(0, 120)
+        );
+        this._guard(this._resumePlay(fallback));
+        return;
+      }
+    }
     this._guard(this._resumePlay(this._eid()));
+  }
+
+  // 找一个当前可用的播放器：优先已经在播的，其次任意状态不是 unavailable/unknown 的。
+  _firstLiveEntity() {
+    const list = this._entities();
+    const live = list.filter((entityId) => {
+      const st = this._hass?.states?.[entityId];
+      return st && st.state !== "unavailable" && st.state !== "unknown";
+    });
+    if (!live.length) return "";
+    const playing = live.find((entityId) =>
+      ["playing", "buffering"].includes(this._hass.states[entityId].state)
+    );
+    if (playing) return playing;
+    return live.find((entityId) => entityId !== this._eid()) || "";
   }
 
   _maPlayable(entityId) {

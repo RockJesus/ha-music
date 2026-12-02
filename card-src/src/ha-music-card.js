@@ -2868,32 +2868,33 @@ class HaMusicCard extends LitElement {
   }
 
   /**
-   * 连上之后的健康巡检：Sendspin 自己会退避重连，但网络切换、代理重启、
-   * 电脑休眠后偶发卡在「connected 为真、底层 socket 已死」的状态。
-   * 每 25 秒看一眼，连续三次（约 75 秒）没恢复就整条会话重建一次。
+   * 连上之后的健康巡检：Sendspin 自己会按退避重连 socket，所以这里盯的是
+   * 「socket 正常但实体在 HA 里不可用」——HA 或 Music Assistant 重启后
+   * 注册可能丢失。每 30 秒看一次，连续三次仍不可用就补一次注册。
    */
   _startWebHealthWatch() {
     if (this._webHealthTimer) return;
     this._webHealthMiss = 0;
     this._webHealthTimer = setInterval(() => {
-      if (this._webAutoOff() || !this._webPlayer) {
-        this._stopWebHealthWatch();
-        return;
-      }
-      if (this._webPlayer.connected && this._webPlayer.isConnected !== false) {
+      if (this._webAutoOff() || !this._webPlayer?.connected) {
+        if (!this._webPlayer) this._stopWebHealthWatch();
         this._webHealthMiss = 0;
         return;
       }
-      this._webHealthMiss += 1;
+      // 真正的假死场景：socket 活着，但实体在 HA 里长期 unavailable
+      // （HA/Music Assistant 重启后丢了注册）。此时补一次注册即可恢复，
+      // 不需要重开会话，也就不会打断正在播放的音频。
+      const state = this._hass?.states?.[this._webEntity]?.state;
+      if (!this._webEntity || state === "unavailable" || state === "unknown") {
+        this._webHealthMiss += 1;
+      } else {
+        this._webHealthMiss = 0;
+      }
       if (this._webHealthMiss < 3) return;
       this._webHealthMiss = 0;
-      this._stopWebHealthWatch();
-      const keepEntity = this._webEntity;
-      this._disconnectWebPlayer(true);
-      this._webEntity = keepEntity;
-      this._webAutoTries = 0;
-      this._connectWebPlayer({ auto: true });
-    }, 25000);
+      this._webRegisterRound = 0;
+      this._exposeWebPlayer({ auto: true, force: true }).catch(() => {});
+    }, 30000);
   }
 
   _stopWebHealthWatch() {

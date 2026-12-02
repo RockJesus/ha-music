@@ -7415,7 +7415,12 @@ class HaMusicCard extends LitElement {
     ) {
       beat = clamp(this._studioBeat, 0, 1);
     }
-    shape.beatEnv = beat > shape.beatEnv ? beat : shape.beatEnv * Math.pow(0.86, step);
+    // 鼓点包络：攻击几乎瞬时并带 8% 过冲，让“吸气”更硬；
+    // 释放从 0.86 收到 0.80，下一拍来到前先落回去，才不会糊成一片。
+    shape.beatEnv =
+      beat > shape.beatEnv
+        ? Math.min(1, Math.max(beat, shape.beatEnv * 0.86) * 1.08)
+        : shape.beatEnv * Math.pow(0.8, step);
 
     const bars = new Array(count);
     for (let index = 0; index < count; index += 1) {
@@ -7715,7 +7720,7 @@ class HaMusicCard extends LitElement {
     ctx.globalAlpha = 1;
     if (!idle && typeof ctx.roundRect === "function") {
       const beat = clamp(Number(this._audioShape?.beatEnv) || 0, 0, 1);
-      ctx.strokeStyle = `rgba(236, 232, 255, ${(0.05 + beat * 0.16).toFixed(3)})`;
+      ctx.strokeStyle = `rgba(236, 232, 255, ${(0.04 + beat * 0.24).toFixed(3)})`;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.roundRect(0.5, 0.5, width - 1, height - 1, 2);
@@ -7985,8 +7990,10 @@ class HaMusicCard extends LitElement {
           hiPrev[index] = raw;
           hiPulse[index] = Math.max(clamp(rise * 12, 0, 1), hiPulse[index] * 0.80);
         }
+        // 鼓点整排轻抬一点点：乘性只放大当前柱高，不会把整段压成平墙。
+        const beatKick = 0.93 + 0.15 * (Number(shape.beatEnv) || 0);
         target = clamp(
-          displayTarget * (driveBase + drive * driveGain) * (0.88 + pulse * 0.34),
+          displayTarget * (driveBase + drive * driveGain) * (0.88 + pulse * 0.34) * beatKick,
           0.03,
           1
         );

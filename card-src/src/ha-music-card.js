@@ -332,6 +332,8 @@ class HaMusicCard extends LitElement {
     this._lyricsAttemptKey = "";
     this._lyricsFailedKey = "";
     this._lyricsForce = false;
+    this._lyricsRefreshing = false;
+    this._lyricsForceAt = 0;
     this._coverPress = null;
     this._coverGesture = "";
     this._coverGestureTimer = null;
@@ -1040,6 +1042,9 @@ class HaMusicCard extends LitElement {
     }
     if (event.type !== "lyrics") return;
     const origin = String(event.origin || "").trim();
+    if (this._lyricsRefreshing) {
+      this._lyricsRefreshing = false;
+    }
     if (event.status === "idle") {
       // 后端在「暂停」时偶尔会认为当前曲目丢了，直接发 idle；但播放器上还是同一首、
       // 进度停在歌中间。这种情况保留已经解析好的歌词，不要把侧栏清成「未找到歌词」。
@@ -1410,6 +1415,18 @@ class HaMusicCard extends LitElement {
   }
 
   _retryLyrics(force = true) {
+    const now = Date.now();
+    // 强制重查会真打外部歌词接口，3 秒内连点直接吃掉，避免把 LRCLIB 打到限流。
+    if (force && now - (this._lyricsForceAt || 0) < 3000) return;
+    if (force) {
+      this._lyricsForceAt = now;
+      this._lyricsRefreshing = true;
+      setTimeout(() => {
+        if (!this._lyricsRefreshing) return;
+        this._lyricsRefreshing = false;
+        this.requestUpdate();
+      }, 6000);
+    }
     this._lyricsForce = Boolean(force);
     this._lyricsKey = "";
     this._lyricsFailedKey = "";
@@ -6306,7 +6323,11 @@ class HaMusicCard extends LitElement {
                 this._retryLyrics();
               }}
             >
-              ${lyrics.origin === "ma" ? t("lyricsFromMa") : t("lyricsFromMulti")}
+              ${this._lyricsRefreshing
+                ? t("lyricsRefreshing")
+                : lyrics.origin === "ma"
+                  ? t("lyricsFromMa")
+                  : t("lyricsFromMulti")}
             </button>`
           : nothing}
         ${!["playing", "buffering"].includes(this._state()?.state) && lyrics.status === "ready"
@@ -6361,7 +6382,11 @@ class HaMusicCard extends LitElement {
                     this._retryLyrics();
                   }}
                 >
-                  ${lyrics.origin === "ma" ? t("lyricsFromMa") : t("lyricsFromMulti")}
+                  ${this._lyricsRefreshing
+                    ? t("lyricsRefreshing")
+                    : lyrics.origin === "ma"
+                      ? t("lyricsFromMa")
+                      : t("lyricsFromMulti")}
                 </button>`
               : nothing}
           </div>`

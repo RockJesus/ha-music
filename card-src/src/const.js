@@ -1,6 +1,6 @@
 // HA Music —— 常量、主题、特性位、文案
 
-export const CARD_VERSION = "2.67.12";
+export const CARD_VERSION = "2.67.13";
 export const CARD_TYPE = "ha-music";
 export const CARD_NAME = "HA Music";
 
@@ -171,6 +171,7 @@ const EN = {
   lyricsInstrumental: "Instrumental · no lyrics",
   lyricsFromMa: "MA metadata",
   lyricsRefresh: "Click to re-fetch lyrics",
+  lyricsRefreshing: "Rechecking…",
   lyricsFromMulti: "multi-source",
   lyricsPaused: "Paused",
   favorite: "Favorite",
@@ -291,6 +292,7 @@ const ZH = {
   lyricsInstrumental: "纯音乐 · 无歌词",
   lyricsFromMa: "MA 元数据",
   lyricsRefresh: "点击重新获取歌词",
+  lyricsRefreshing: "重查中…",
   lyricsFromMulti: "多源补查",
   lyricsPaused: "已暂停",
   favorite: "收藏",

@@ -6958,7 +6958,7 @@ class HaMusicCard extends LitElement {
                             <span class="hm-player-sub">
                               ${isLeader
                                 ? `${player.group_members?.length || 1} ${t("groupUnits")}`
-                                : `${member ? t("groupMember") : player.state || t("idle")}${
+                                : `${player.available === false ? t("deviceUnavailable") : member ? t("groupMember") : player.state || t("idle")}${
                                     player.group_members?.length
                                       ? ` · ${player.group_members.length} ${t("groupUnits")}`
                                       : ""

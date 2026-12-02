@@ -6296,7 +6296,7 @@ class HaMusicCard extends LitElement {
               ${lyrics.origin === "ma" ? t("lyricsFromMa") : t("lyricsFromMulti")}
             </span>`
           : nothing}
-        ${this._state()?.state !== "playing" && lyrics.status === "ready"
+        ${!["playing", "buffering"].includes(this._state()?.state) && lyrics.status === "ready"
           ? html`<span class="hm-lyrics-paused">${t("lyricsPaused")}</span>`
           : nothing}
         <div class="hm-lyrics-offset" title=${t("lyricsOffset")}>

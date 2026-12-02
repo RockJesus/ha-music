@@ -277,6 +277,7 @@ class HaMusicCard extends LitElement {
     this._webPlayerState = null;
     this._webDelayMs = 0;
     this._webSyncState = "";
+    this._webRetryNotified = false;
     this._webEntityTimer = null;
     this._localWebEntity = "";
     this._localWebSyncTimer = null;
@@ -2854,11 +2855,21 @@ class HaMusicCard extends LitElement {
    * 用户手动断开或页面隐藏则不再重试。
    */
   _scheduleWebAutoRetry() {
-    if (this._webAutoTries >= 4) return;
+    if (this._webAutoTries >= 4) {
+      // 四次退避全部失败：给用户一次可见提示，否则只在控制台留一行，
+      // 页面上看起来像"什么都没发生"。
+      if (!this._webRetryNotified) {
+        this._webRetryNotified = true;
+        this._notify(translator(this._hass?.language)("webPlayerAutoFailed"));
+        this.requestUpdate();
+      }
+      return;
+    }
     if (this._webAutoRetryTimer) return;
     if (this._webAutoOff()) return;
     const delay = [5000, 10000, 20000, 30000][Math.min(this._webAutoTries, 3)];
     this._webAutoTries += 1;
+    this.requestUpdate();
     this._webAutoRetryTimer = setTimeout(() => {
       this._webAutoRetryTimer = null;
       this._webAutoScheduled = false;
@@ -2989,6 +3000,7 @@ class HaMusicCard extends LitElement {
     if (!auto) this._setWebAutoOff(false);
     this._webBusy = true;
     this._webAutoFailed = false;
+    this._webRetryNotified = false;
     const beforeIds = new Set(this._maPlayers.map((player) => player.player_id));
     this.requestUpdate();
     try {
@@ -3389,7 +3401,9 @@ class HaMusicCard extends LitElement {
                 ? t("webPlayerConnecting")
                 : this._webAutoFailed
                   ? t("webPlayerAutoFailed")
-                  : t("webPlayerHint")}
+                  : this._webAutoTries > 0
+                    ? `${t("webPlayerRetrying")} ${Math.min(this._webAutoTries, 4)}/${4}`
+                    : t("webPlayerHint")}
           </span>
         </div>
       </div>

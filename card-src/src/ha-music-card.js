@@ -6332,6 +6332,18 @@ class HaMusicCard extends LitElement {
               ${icon("close", 14)}
             </button>`}
       </div>
+      ${inline && (lyrics.origin === "ma" || lyrics.origin === "multi" || (!["playing", "buffering"].includes(this._state()?.state) && lyrics.status === "ready"))
+        ? html`<div class="hm-lyrics-tags">
+            ${lyrics.origin === "ma" || lyrics.origin === "multi"
+              ? html`<span class="hm-lyrics-origin" data-origin=${lyrics.origin}>
+                  ${lyrics.origin === "ma" ? t("lyricsFromMa") : t("lyricsFromMulti")}
+                </span>`
+              : nothing}
+            ${!["playing", "buffering"].includes(this._state()?.state) && lyrics.status === "ready"
+              ? html`<span class="hm-lyrics-paused">${t("lyricsPaused")}</span>`
+              : nothing}
+          </div>`
+        : nothing}
       <div
         class="hm-lyrics-scroll ${timed && lyrics.window ? "hm-lyrics-window" : ""}"
       >${body}</div>

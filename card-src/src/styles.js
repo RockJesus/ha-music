@@ -2986,6 +2986,15 @@ export const cardStyles = css`
     padding: 4px 2px 2px;
   }
 
+  .hm-lyrics-tags {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    padding: 0 8px 4px;
+    flex: 0 0 auto;
+  }
+
   .hm-lyrics-inline .hm-lyrics-head {
     display: none;
   }

@@ -263,6 +263,8 @@ class HaMusicCard extends LitElement {
     this._webAutoOwner = null;
     this._webAutoTries = 0;
     this._webAutoRetryTimer = null;
+    this._webHealthTimer = null;
+    this._webHealthMiss = 0;
     this._webLastState = "";
     this._webPlayerId = "";
     this._webExposeError = "";
@@ -644,6 +646,7 @@ class HaMusicCard extends LitElement {
     this._chipDrag = null;
     this._chipOrderStyles = null;
     this._chipOrderCommitPending = false;
+    this._stopWebHealthWatch();
     if (this._webAutoTimer) clearTimeout(this._webAutoTimer);
     this._webAutoTimer = null;
     if (this._webAutoRetryTimer) clearTimeout(this._webAutoRetryTimer);
@@ -2844,21 +2847,59 @@ class HaMusicCard extends LitElement {
   }
 
   /**
-   * 自动连接失败时退避重试：首屏弱网/集成刚加载都可能一次连不上，
-   * 最多补两次，间隔 15 秒；用户手动断开或隐藏页面不再重试。
+   * 自动连接失败时退避重试：首屏弱网、HA 正在重启、集成刚装完都可能连不上，
+   * 所以按 5s / 10s / 20s / 30s 补四次（覆盖 HA 重启的启动窗口），
+   * 用户手动断开或页面隐藏则不再重试。
    */
   _scheduleWebAutoRetry() {
-    if (this._webAutoTries >= 2) return;
+    if (this._webAutoTries >= 4) return;
     if (this._webAutoRetryTimer) return;
     if (this._webAutoOff()) return;
+    const delay = [5000, 10000, 20000, 30000][Math.min(this._webAutoTries, 3)];
     this._webAutoTries += 1;
     this._webAutoRetryTimer = setTimeout(() => {
       this._webAutoRetryTimer = null;
       this._webAutoScheduled = false;
       if (document.visibilityState === "hidden") return;
       if (this._webPlayer?.connected) return;
+      if (this._webAutoOff()) return;
       this._connectWebPlayer({ auto: true });
-    }, 15000);
+    }, delay);
+  }
+
+  /**
+   * 连上之后的健康巡检：Sendspin 自己会退避重连，但网络切换、代理重启、
+   * 电脑休眠后偶发卡在「connected 为真、底层 socket 已死」的状态。
+   * 每 25 秒看一眼，连续三次（约 75 秒）没恢复就整条会话重建一次。
+   */
+  _startWebHealthWatch() {
+    if (this._webHealthTimer) return;
+    this._webHealthMiss = 0;
+    this._webHealthTimer = setInterval(() => {
+      if (this._webAutoOff() || !this._webPlayer) {
+        this._stopWebHealthWatch();
+        return;
+      }
+      if (this._webPlayer.connected && this._webPlayer.isConnected !== false) {
+        this._webHealthMiss = 0;
+        return;
+      }
+      this._webHealthMiss += 1;
+      if (this._webHealthMiss < 3) return;
+      this._webHealthMiss = 0;
+      this._stopWebHealthWatch();
+      const keepEntity = this._webEntity;
+      this._disconnectWebPlayer(true);
+      this._webEntity = keepEntity;
+      this._webAutoTries = 0;
+      this._connectWebPlayer({ auto: true });
+    }, 25000);
+  }
+
+  _stopWebHealthWatch() {
+    if (this._webHealthTimer) clearInterval(this._webHealthTimer);
+    this._webHealthTimer = null;
+    this._webHealthMiss = 0;
   }
 
   /** 用户手动断开过：本次页面会话不再自动重连，避免刚点断就弹回来。 */
@@ -2957,6 +2998,7 @@ class HaMusicCard extends LitElement {
       await player.connect();
       this._webAutoStarted = true;
       this._webAutoTries = 0;
+      this._startWebHealthWatch();
       if (this._webAutoRetryTimer) {
         clearTimeout(this._webAutoRetryTimer);
         this._webAutoRetryTimer = null;
@@ -3222,6 +3264,7 @@ class HaMusicCard extends LitElement {
 
   _disconnectWebPlayer(silent = false) {
     if (!silent) this._setWebAutoOff(true);
+    this._stopWebHealthWatch();
     this._clearWebRegisterRetry();
     this._webExposeError = "";
     const webEntity = this._webEntity || this._localWebEntity;

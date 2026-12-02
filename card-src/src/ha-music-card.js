@@ -1036,6 +1036,7 @@ class HaMusicCard extends LitElement {
       return;
     }
     if (event.type !== "lyrics") return;
+    const origin = String(event.origin || "").trim();
     if (event.status === "idle") {
       // 后端在「暂停」时偶尔会认为当前曲目丢了，直接发 idle；但播放器上还是同一首、
       // 进度停在歌中间。这种情况保留已经解析好的歌词，不要把侧栏清成「未找到歌词」。
@@ -1117,6 +1118,7 @@ class HaMusicCard extends LitElement {
       plain,
       instrumental: Boolean(event.instrumental),
       source: "Music Assistant",
+      origin,
       index: Number.isInteger(event.index) ? event.index : -1,
       progress: Number(event.progress) || 0,
       // 服务端算好的 7 行窗口（start/end/anchor），卡片直接按窗口渲染
@@ -6288,6 +6290,14 @@ class HaMusicCard extends LitElement {
         <span class="hm-lyrics-title">${t("lyrics")}</span>
         ${lyrics.source
           ? html`<span class="hm-lyrics-source">${lyrics.source}</span>`
+          : nothing}
+        ${lyrics.origin === "ma" || lyrics.origin === "multi"
+          ? html`<span class="hm-lyrics-origin" data-origin=${lyrics.origin}>
+              ${lyrics.origin === "ma" ? t("lyricsFromMa") : t("lyricsFromMulti")}
+            </span>`
+          : nothing}
+        ${this._state()?.state !== "playing" && lyrics.status === "ready"
+          ? html`<span class="hm-lyrics-paused">${t("lyricsPaused")}</span>`
           : nothing}
         <div class="hm-lyrics-offset" title=${t("lyricsOffset")}>
           <button

@@ -3087,6 +3087,35 @@ export const cardStyles = css`
     100% { background-position: -130% 0; }
   }
 
+  .hm-lyrics-origin {
+    padding: 1px 6px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.06);
+    font-size: 9px;
+    letter-spacing: 0.02em;
+    color: rgba(246, 248, 255, 0.58);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .hm-lyrics-origin[data-origin="ma"] {
+    border-color: rgba(150, 220, 255, 0.26);
+    color: rgba(190, 235, 255, 0.66);
+  }
+
+  .hm-lyrics-paused {
+    padding: 1px 6px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.04);
+    font-size: 9px;
+    letter-spacing: 0.04em;
+    color: rgba(246, 248, 255, 0.5);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
   .hm-lyrics-head {
     display: flex;
     align-items: center;

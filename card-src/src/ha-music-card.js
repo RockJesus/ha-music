@@ -2244,6 +2244,24 @@ class HaMusicCard extends LitElement {
     if (cancelled) this._coverDragCancel();
   }
 
+  // 圆形按钮的点击区被 border-radius 裁成圆形，封面外接正方形的四个角和圆外 6px 细边
+  // 原本是「点不到」的死区。这里在包裹层补一层兜底：命中封面按钮的点击直接跳过（
+  // 避免和 _onCoverClick 双触发），落在封面圆 +6px 光环内的才补一次播放/暂停。
+  _onCoverWrapClick(event) {
+    if (this._thumbMode()) return;
+    const path = typeof event.composedPath === "function" ? event.composedPath() : [];
+    if (path.some((node) => node?.classList?.contains?.("hm-cover"))) return;
+    if (this._ringSeeking) return;
+    const cover = this.renderRoot?.querySelector?.(".hm-cover");
+    if (!cover) return;
+    const rect = cover.getBoundingClientRect();
+    const dx = event.clientX - (rect.left + rect.width / 2);
+    const dy = event.clientY - (rect.top + rect.height / 2);
+    if (!rect.width || Math.hypot(dx, dy) > rect.width / 2 + 6) return;
+    this._coverCue("tap");
+    this._togglePlay();
+  }
+
   _onCoverClick() {
     if (this._thumbMode()) return;
     if (this._coverSuppressClick) {
@@ -6642,6 +6660,7 @@ class HaMusicCard extends LitElement {
               class="hm-cover-wrap"
               data-ringseek=${fusionMode === "ring" ? "true" : "false"}
               data-fusion-linear=${fusionMode === "rail" ? "true" : "false"}
+              @click=${(event) => this._onCoverWrapClick(event)}
             >
               ${this._thumbMode()
                 ? nothing

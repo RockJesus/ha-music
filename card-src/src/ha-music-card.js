@@ -331,6 +331,7 @@ class HaMusicCard extends LitElement {
     // 歌词请求的幂等键：同一首歌失败过就不再自激重试（等换歌/手动重试）
     this._lyricsAttemptKey = "";
     this._lyricsFailedKey = "";
+    this._lyricsForce = false;
     this._coverPress = null;
     this._coverGesture = "";
     this._coverGestureTimer = null;
@@ -996,12 +997,14 @@ class HaMusicCard extends LitElement {
             type: "ha_music_studio/subscribe_lyrics",
             entity_id: entityId,
             offset: this._lyricsOffset,
+            force: Boolean(this._lyricsForce),
           },
           { resubscribe: true }
         )
       )
         .then(handle)
         .catch(fail);
+      this._lyricsForce = false;
     } catch (error) {
       fail(error);
     }
@@ -1406,7 +1409,8 @@ class HaMusicCard extends LitElement {
     this.requestUpdate();
   }
 
-  _retryLyrics() {
+  _retryLyrics(force = true) {
+    this._lyricsForce = Boolean(force);
     this._lyricsKey = "";
     this._lyricsFailedKey = "";
     this._teardownStudioLyrics();
@@ -6292,9 +6296,18 @@ class HaMusicCard extends LitElement {
           ? html`<span class="hm-lyrics-source">${lyrics.source}</span>`
           : nothing}
         ${lyrics.origin === "ma" || lyrics.origin === "multi"
-          ? html`<span class="hm-lyrics-origin" data-origin=${lyrics.origin}>
+          ? html`<button
+              type="button"
+              class="hm-lyrics-origin"
+              data-origin=${lyrics.origin}
+              title=${t("lyricsRefresh")}
+              @click=${(event) => {
+                event.stopPropagation();
+                this._retryLyrics();
+              }}
+            >
               ${lyrics.origin === "ma" ? t("lyricsFromMa") : t("lyricsFromMulti")}
-            </span>`
+            </button>`
           : nothing}
         ${!["playing", "buffering"].includes(this._state()?.state) && lyrics.status === "ready"
           ? html`<span class="hm-lyrics-paused">${t("lyricsPaused")}</span>`
@@ -6338,9 +6351,18 @@ class HaMusicCard extends LitElement {
               ? html`<span class="hm-lyrics-paused">${t("lyricsPaused")}</span>`
               : nothing}
             ${lyrics.origin === "ma" || lyrics.origin === "multi"
-              ? html`<span class="hm-lyrics-origin" data-origin=${lyrics.origin}>
+              ? html`<button
+                  type="button"
+                  class="hm-lyrics-origin"
+                  data-origin=${lyrics.origin}
+                  title=${t("lyricsRefresh")}
+                  @click=${(event) => {
+                    event.stopPropagation();
+                    this._retryLyrics();
+                  }}
+                >
                   ${lyrics.origin === "ma" ? t("lyricsFromMa") : t("lyricsFromMulti")}
-                </span>`
+                </button>`
               : nothing}
           </div>`
         : nothing}

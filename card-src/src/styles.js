@@ -3097,6 +3097,8 @@ export const cardStyles = css`
   }
 
   .hm-lyrics-origin {
+    cursor: pointer;
+    font: inherit;
     padding: 1px 6px;
     border-radius: 999px;
     border: 1px solid rgba(255, 255, 255, 0.12);

@@ -3468,10 +3468,15 @@ class HaMusicCard extends LitElement {
         const isCurrentWeb =
           (player?.player_id && player.player_id === this._webPlayerId) ||
           (isWeb && player?.name === this._webName);
-        // 离线且没有对应 HA 实体的播放器既不能控制也不能加进卡片，
-        // 留在列表里只会让面板变长；当前正在用的那台除外。
+        // 卡片靠 HA 实体控制播放器：实体缺失或已离线的行既点不动、也不能加进卡片，
+        // 留着只会把面板拉长。当前领队、已加进卡片的播放器始终保留。
         const leader = player?.player_id === leaderId;
-        if (!leader && player?.available === false && !this._entityForMaPlayer(player)) return false;
+        const entityId = this._entityForMaPlayer(player);
+        const inCard = Boolean(entityId) && this._entities().includes(entityId);
+        const st = entityId ? this._hass?.states?.[entityId]?.state : "";
+        const dead =
+          !entityId || st === "unavailable" || st === "unknown" || player?.available === false;
+        if (!leader && !inCard && dead) return false;
         return !isWeb || (player.available && !isCurrentWeb);
       })
       .sort((a, b) => {

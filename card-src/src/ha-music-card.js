@@ -1037,6 +1037,26 @@ class HaMusicCard extends LitElement {
     }
     if (event.type !== "lyrics") return;
     if (event.status === "idle") {
+      // 后端在「暂停」时偶尔会认为当前曲目丢了，直接发 idle；但播放器上还是同一首、
+      // 进度停在歌中间。这种情况保留已经解析好的歌词，不要把侧栏清成「未找到歌词」。
+      const media = this._readMedia();
+      const keepLines = Boolean(
+        this._lyrics?.lines?.length || this._lyrics?.plain?.length
+      );
+      let sameTrack = false;
+      if (keepLines && this._lyrics?.status === "ready" && media.title) {
+        const eventTitle = String(event.title || "").trim();
+        sameTrack = eventTitle
+          ? eventTitle === String(media.title).trim()
+          : true;
+      }
+      const pos = Number(this._progressPosition?.() ?? 0) || 0;
+      const dur = Number(media.duration) || 0;
+      const midTrack = dur > 0 && pos > 1 && pos < dur - 1;
+      if (sameTrack && midTrack) {
+        this.requestUpdate();
+        return;
+      }
       this._lyrics = {
         status: "none",
         lines: [],

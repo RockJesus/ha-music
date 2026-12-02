@@ -7805,18 +7805,7 @@ class HaMusicCard extends LitElement {
       ctx.fillStyle = glow;
       ctx.fillRect(0, height - glowH, width, glowH);
     }
-    // 频谱外框随节拍轻微呼吸：一条 1px 冷白细边，鼓点亮、间隙暗。
-    ctx.globalAlpha = 1;
-    if (!idle && typeof ctx.roundRect === "function") {
-      const beat = clamp(Number(this._audioShape?.beatEnv) || 0, 0, 1);
-      ctx.strokeStyle = `rgba(236, 232, 255, ${(0.04 + beat * 0.24).toFixed(3)})`;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.roundRect(0.5, 0.5, width - 1, height - 1, 2);
-      ctx.stroke();
-    }
   }
-
 
   _syncSpectrum() {
     const canvas = this.renderRoot?.querySelector?.(".hm-spectrum");

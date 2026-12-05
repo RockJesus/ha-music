@@ -3812,12 +3812,14 @@ class HaMusicCard extends LitElement {
                       >
                         ${t("webPlayerPlayHere")}
                       </button>`
-                    : html`<button
-                        class="hm-player-btn"
-                        @click=${() => this._retryWebRegistration()}
-                      >
-                        ${t("webPlayerRetry")}
-                      </button>`
+                    : this._webSessionDead
+                      ? ""
+                      : html`<button
+                          class="hm-player-btn"
+                          @click=${() => this._retryWebRegistration()}
+                        >
+                          ${t("webPlayerRetry")}
+                        </button>`
                 }${
                   this._webPlayer?.player?.playerState === "error" ||
                   this._webSessionDead

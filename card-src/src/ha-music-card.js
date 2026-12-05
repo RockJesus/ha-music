@@ -4113,7 +4113,16 @@ class HaMusicCard extends LitElement {
         ? { ...previous, entities: next, entity: undefined }
         : { ...previous, entity: next[0], entities: undefined };
     saveCardEntityPref(this._entityPrefKey, next);
-    if (!next.includes(this._activeEntity)) this._activeEntity = next[0];
+    // 本机 Web 播放器是会话级的：点它的那一刻实体还在注册路上，配置里
+    // 往往还没有它。这里一旦把 _activeEntity 重置成 next[0]，界面就会从
+    // 刚点中的 Web 播放器跳回列表第一个，用户得再点一次才站得住——正是
+    // 「点第二次才选中」的另一半原因。
+    if (
+      !next.includes(this._activeEntity) &&
+      !this._isLocalWebEntity(this._activeEntity)
+    ) {
+      this._activeEntity = next[0];
+    }
     this.requestUpdate();
   }
 

@@ -152,11 +152,7 @@ export const cardStyles = css`
         rgba(255, 255, 255, 0.2),
         transparent 58%
       ),
-      linear-gradient(
-        120deg,
-        rgba(255, 255, 255, 0.06) 0%,
-        transparent 32%
-      );
+      linear-gradient(120deg, rgba(255, 255, 255, 0.06) 0%, transparent 32%);
     opacity: 0.85;
   }
 
@@ -212,7 +208,9 @@ export const cardStyles = css`
     height: 6px;
     border-radius: 50%;
     background: rgba(246, 248, 255, 0.32);
-    transition: background 0.3s ease, box-shadow 0.3s ease;
+    transition:
+      background 0.3s ease,
+      box-shadow 0.3s ease;
   }
 
   .hm-card[data-playing="true"] .hm-dot {
@@ -376,8 +374,19 @@ export const cardStyles = css`
     overflow: hidden;
     color: rgba(255, 255, 255, 0.78);
     background:
-      radial-gradient(circle at 50% 42%, rgba(var(--hm-a1-rgb), 0.5) 0 8%, rgba(var(--hm-a2-rgb), 0.18) 24%, transparent 52%),
-      conic-gradient(from 215deg at 50% 50%, rgba(var(--hm-a2-rgb), 0.34), rgba(7, 11, 21, 0.72) 31%, rgba(var(--hm-a1-rgb), 0.28) 62%, rgba(7, 11, 21, 0.8));
+      radial-gradient(
+        circle at 50% 42%,
+        rgba(var(--hm-a1-rgb), 0.5) 0 8%,
+        rgba(var(--hm-a2-rgb), 0.18) 24%,
+        transparent 52%
+      ),
+      conic-gradient(
+        from 215deg at 50% 50%,
+        rgba(var(--hm-a2-rgb), 0.34),
+        rgba(7, 11, 21, 0.72) 31%,
+        rgba(var(--hm-a1-rgb), 0.28) 62%,
+        rgba(7, 11, 21, 0.8)
+      );
   }
 
   .hm-cover .hm-cover-ph::before,
@@ -425,7 +434,6 @@ export const cardStyles = css`
     pointer-events: none;
   }
 
-
   /* 滑动切歌时贴在当前封面外侧的下一首/上一首封面 */
   .hm-cover-peek {
     position: absolute;
@@ -467,7 +475,6 @@ export const cardStyles = css`
   .hm-cover-wrap[data-eq="true"] .hm-cover-eq {
     opacity: 1;
   }
-
 
   /* 滑动切歌：纯渐隐，无位移、无回弹；淡出后换封面再淡入。 */
   .hm-cover[data-gesture="out"] {
@@ -665,7 +672,9 @@ export const cardStyles = css`
 
   .hm-chip.interactive {
     cursor: pointer;
-    transition: background 0.18s ease, color 0.18s ease;
+    transition:
+      background 0.18s ease,
+      color 0.18s ease;
   }
 
   .hm-chip.interactive:hover {
@@ -719,12 +728,11 @@ export const cardStyles = css`
 
   /* 缩略预览的静态柱条：纯 CSS，不占画布内存 */
   .hm-spectrum-flat {
-    background-image:
-      repeating-linear-gradient(
-        90deg,
-        rgba(var(--hm-a1-rgb), 0.62) 0 2px,
-        transparent 2px 5px
-      );
+    background-image: repeating-linear-gradient(
+      90deg,
+      rgba(var(--hm-a1-rgb), 0.62) 0 2px,
+      transparent 2px 5px
+    );
     background-size: 100% 100%;
     border-radius: 3px;
     opacity: 0.5;
@@ -826,11 +834,7 @@ export const cardStyles = css`
   .hm-range::-moz-range-progress {
     height: 7px;
     border-radius: 999px;
-    background: linear-gradient(
-      90deg,
-      var(--hm-ctl-a1),
-      var(--hm-ctl-a2)
-    );
+    background: linear-gradient(90deg, var(--hm-ctl-a1), var(--hm-ctl-a2));
   }
 
   .hm-range::-moz-range-thumb {
@@ -850,7 +854,8 @@ export const cardStyles = css`
   /* ---------- 频谱进度合一（可选动效） ---------- */
   /* 音柱左右顶满卡片：抵消正文左右内边距，频谱从卡片左边缘画到右边缘
      （边缘仍保留 mask 的 7% 渐隐，收边不会发硬）。 */
-  .hm-card[data-layout="full"]:not([data-panel="true"]) .hm-vis[data-style="bars"] {
+  .hm-card[data-layout="full"]:not([data-panel="true"])
+    .hm-vis[data-style="bars"] {
     /* 正文左右各留 3cqi 边距 + 自身内边距，这里一并抵消，频谱正好铺满卡片 */
     margin-inline: calc(-1 * (3cqi + var(--hm-pad-x, 12px)));
   }
@@ -1066,7 +1071,10 @@ export const cardStyles = css`
     font-size: 10.5px;
     letter-spacing: 0.02em;
     cursor: pointer;
-    transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    transition:
+      background 0.18s ease,
+      color 0.18s ease,
+      border-color 0.18s ease;
   }
 
   .hm-mode[data-on="true"] {
@@ -1340,7 +1348,9 @@ export const cardStyles = css`
       0 4px 14px -6px rgba(var(--hm-ctl-a2-rgb), 0.9),
       inset 0 1px 0 rgba(255, 255, 255, 0.4),
       inset 0 -1px 2px rgba(0, 0, 0, 0.25);
-    transition: transform 0.16s ease, box-shadow 0.22s ease;
+    transition:
+      transform 0.16s ease,
+      box-shadow 0.22s ease;
   }
 
   .hm-play svg {
@@ -1429,11 +1439,7 @@ export const cardStyles = css`
   }
 
   .hm-volume .hm-icon-btn:hover {
-    background: linear-gradient(
-      135deg,
-      var(--hm-ctl-a1),
-      var(--hm-ctl-a2)
-    );
+    background: linear-gradient(135deg, var(--hm-ctl-a1), var(--hm-ctl-a2));
     border-color: rgba(var(--hm-ctl-a1-rgb), 0.55);
     box-shadow: 0 0 18px -6px rgba(var(--hm-ctl-a1-rgb), 0.9);
     color: #fff;
@@ -1515,14 +1521,23 @@ export const cardStyles = css`
     margin-inline: auto;
   }
 
-  .hm-card:not([data-layout="mini"]) .hm-controls.is-stacked .hm-volume .hm-vol-step,
-  .hm-card:not([data-layout="mini"]) .hm-controls.is-stacked .hm-volume .hm-vol-pct {
+  .hm-card:not([data-layout="mini"])
+    .hm-controls.is-stacked
+    .hm-volume
+    .hm-vol-step,
+  .hm-card:not([data-layout="mini"])
+    .hm-controls.is-stacked
+    .hm-volume
+    .hm-vol-pct {
     display: inline-flex;
   }
 
   /* 堆叠布局里音量加减按钮被重新显示为 inline-flex，必须显式居中，
      否则 16px 的加减图标会贴在圆形按钮左边。 */
-  .hm-card:not([data-layout="mini"]) .hm-controls.is-stacked .hm-volume .hm-vol-step {
+  .hm-card:not([data-layout="mini"])
+    .hm-controls.is-stacked
+    .hm-volume
+    .hm-vol-step {
     display: inline-grid;
     place-items: center;
     padding: 0;
@@ -1671,7 +1686,9 @@ export const cardStyles = css`
     opacity: 0;
     transform: translateY(10px);
     pointer-events: none;
-    transition: opacity 0.26s ease, transform 0.26s ease;
+    transition:
+      opacity 0.26s ease,
+      transform 0.26s ease;
   }
 
   .hm-drawer.open {
@@ -2090,7 +2107,6 @@ export const cardStyles = css`
       height: 14px;
       opacity: 0.8;
     }
-
   }
 
   /* 381~620px：改成竖排居中构图（封面在环内居中，歌名/歌手/规格/胶囊全部居中），
@@ -2257,7 +2273,6 @@ export const cardStyles = css`
     }
   }
 
-
   /* ---------- 封面容器与多设备切换 ---------- */
   .hm-cover-wrap {
     position: relative;
@@ -2339,6 +2354,10 @@ export const cardStyles = css`
     gap: 6px;
     overflow-x: auto;
     overflow-y: hidden;
+    touch-action: pan-x;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    cursor: grab;
     /* 给选中胶囊的主题外发光留出绘制空间，避免被滚动容器裁掉。 */
     padding: 16px;
     scrollbar-width: none;
@@ -2363,7 +2382,6 @@ export const cardStyles = css`
   .hm-entities.hm-dragging .hm-entity-chip {
     cursor: grabbing;
   }
-
 
   .hm-entity-chip {
     display: inline-flex;
@@ -2394,10 +2412,12 @@ export const cardStyles = css`
       transform 0.18s ease;
   }
 
-  /* 粗指针设备上把横向手势留给长按拖动；桌面滚轮/滚动条不受影响。 */
+  /* 触屏上按住左右拖就是横向翻播放器：之前这里写死 pan-y，横向手势被
+     浏览器吃掉，芯片一多只能去点两侧箭头。拖动排序仍可用鼠标（鼠标不受
+     touch-action 约束）。 */
   @media (pointer: coarse) {
     .hm-entity-chip {
-      touch-action: pan-y;
+      touch-action: pan-x;
     }
   }
 
@@ -2413,13 +2433,12 @@ export const cardStyles = css`
     opacity: 1;
     font-weight: 700;
     border-color: rgba(var(--hm-a1-rgb), 0.98);
-    background:
-      linear-gradient(
-        112deg,
-        rgba(8, 12, 20, 0.96) 0%,
-        rgba(var(--hm-a1-rgb), 0.38) 52%,
-        rgba(var(--hm-a2-rgb), 0.3) 100%
-      );
+    background: linear-gradient(
+      112deg,
+      rgba(8, 12, 20, 0.96) 0%,
+      rgba(var(--hm-a1-rgb), 0.38) 52%,
+      rgba(var(--hm-a2-rgb), 0.3) 100%
+    );
     box-shadow:
       0 0 0 2px rgba(var(--hm-a1-rgb), 0.16),
       0 0 24px -5px rgba(var(--hm-a1-rgb), 0.95),
@@ -2449,13 +2468,12 @@ export const cardStyles = css`
     color: #fff;
     opacity: 1;
     border-color: rgba(var(--hm-a1-rgb), 1);
-    background:
-      linear-gradient(
-        112deg,
-        rgba(8, 12, 20, 0.96) 0%,
-        rgba(var(--hm-a1-rgb), 0.42) 52%,
-        rgba(var(--hm-a2-rgb), 0.32) 100%
-      );
+    background: linear-gradient(
+      112deg,
+      rgba(8, 12, 20, 0.96) 0%,
+      rgba(var(--hm-a1-rgb), 0.42) 52%,
+      rgba(var(--hm-a2-rgb), 0.32) 100%
+    );
     box-shadow:
       0 0 0 2px rgba(var(--hm-a1-rgb), 0.2),
       0 0 26px -4px rgba(var(--hm-a1-rgb), 1),
@@ -2553,7 +2571,11 @@ export const cardStyles = css`
 
   .hm-card[data-cover="none"] .hm-bg-grad {
     background:
-      radial-gradient(70% 60% at 18% 4%, rgba(var(--hm-glow-rgb), 0.3), transparent 62%),
+      radial-gradient(
+        70% 60% at 18% 4%,
+        rgba(var(--hm-glow-rgb), 0.3),
+        transparent 62%
+      ),
       linear-gradient(180deg, rgba(5, 7, 12, 0.1) 0%, rgba(4, 5, 9, 0.9) 100%);
   }
 
@@ -2570,7 +2592,6 @@ export const cardStyles = css`
     letter-spacing: 0;
   }
 
-
   /* ---------- 主题个性 ---------- */
   .hm-card[data-theme="liquid"] {
     --hm-radius: 30px;
@@ -2584,21 +2605,50 @@ export const cardStyles = css`
   .hm-card[data-theme="liquid"] .hm-sheen {
     opacity: 1;
     background:
-      radial-gradient(115% 70% at 26% -12%, rgba(255, 255, 255, 0.35), transparent 58%),
-      radial-gradient(90% 65% at 84% 112%, rgba(190, 170, 255, 0.18), transparent 62%);
+      radial-gradient(
+        115% 70% at 26% -12%,
+        rgba(255, 255, 255, 0.35),
+        transparent 58%
+      ),
+      radial-gradient(
+        90% 65% at 84% 112%,
+        rgba(190, 170, 255, 0.18),
+        transparent 62%
+      );
   }
 
   .hm-card[data-theme="velvet"] .hm-bg-grad {
     background:
-      radial-gradient(75% 62% at 14% 2%, rgba(255, 122, 156, 0.28), transparent 62%),
-      radial-gradient(72% 66% at 96% 100%, rgba(168, 107, 255, 0.3), transparent 60%),
-      linear-gradient(180deg, rgba(8, 3, 9, 0.18) 0%, rgba(7, 3, 8, 0.78) 62%, rgba(4, 2, 6, 0.94) 100%);
+      radial-gradient(
+        75% 62% at 14% 2%,
+        rgba(255, 122, 156, 0.28),
+        transparent 62%
+      ),
+      radial-gradient(
+        72% 66% at 96% 100%,
+        rgba(168, 107, 255, 0.3),
+        transparent 60%
+      ),
+      linear-gradient(
+        180deg,
+        rgba(8, 3, 9, 0.18) 0%,
+        rgba(7, 3, 8, 0.78) 62%,
+        rgba(4, 2, 6, 0.94) 100%
+      );
   }
 
   .hm-card[data-theme="mono"] .hm-bg-grad {
     background:
-      radial-gradient(70% 60% at 18% 2%, rgba(233, 236, 245, 0.12), transparent 62%),
-      radial-gradient(60% 55% at 92% 100%, rgba(141, 149, 168, 0.14), transparent 60%),
+      radial-gradient(
+        70% 60% at 18% 2%,
+        rgba(233, 236, 245, 0.12),
+        transparent 62%
+      ),
+      radial-gradient(
+        60% 55% at 92% 100%,
+        rgba(141, 149, 168, 0.14),
+        transparent 60%
+      ),
       linear-gradient(180deg, rgba(4, 5, 8, 0.2) 0%, rgba(5, 6, 9, 0.88) 100%);
   }
 
@@ -2608,9 +2658,22 @@ export const cardStyles = css`
 
   .hm-card[data-theme="cyber"] .hm-bg-grad {
     background:
-      radial-gradient(75% 60% at 12% 0%, rgba(255, 47, 208, 0.3), transparent 60%),
-      radial-gradient(70% 62% at 96% 100%, rgba(34, 230, 255, 0.24), transparent 58%),
-      linear-gradient(180deg, rgba(6, 2, 12, 0.16) 0%, rgba(6, 2, 12, 0.76) 60%, rgba(3, 1, 7, 0.94) 100%);
+      radial-gradient(
+        75% 60% at 12% 0%,
+        rgba(255, 47, 208, 0.3),
+        transparent 60%
+      ),
+      radial-gradient(
+        70% 62% at 96% 100%,
+        rgba(34, 230, 255, 0.24),
+        transparent 58%
+      ),
+      linear-gradient(
+        180deg,
+        rgba(6, 2, 12, 0.16) 0%,
+        rgba(6, 2, 12, 0.76) 60%,
+        rgba(3, 1, 7, 0.94) 100%
+      );
   }
 
   /* ---------- 动画 ---------- */
@@ -2645,10 +2708,14 @@ export const cardStyles = css`
 
   @keyframes hmGridDrift {
     from {
-      background-position: 0 0, 0 0;
+      background-position:
+        0 0,
+        0 0;
     }
     to {
-      background-position: 34px 34px, 34px 34px;
+      background-position:
+        34px 34px,
+        34px 34px;
     }
   }
 
@@ -2684,7 +2751,6 @@ export const cardStyles = css`
       opacity: 0.72;
     }
   }
-
 
   /* ---------- 触屏优化 ---------- */
   .hm-card {
@@ -2968,7 +3034,6 @@ export const cardStyles = css`
     display: none;
   }
 
-
   /* ---------- 歌词 ---------- */
   .hm-lyrics {
     flex: 1 1 auto;
@@ -3086,14 +3151,26 @@ export const cardStyles = css`
     animation: hmLyricsSkeleton 1.7s ease-in-out infinite;
   }
 
-  .hm-lyrics-line[data-skeleton="true"]:nth-child(2) .hm-lyrics-text { width: 78%; }
-  .hm-lyrics-line[data-skeleton="true"]:nth-child(3) .hm-lyrics-text { width: 54%; }
-  .hm-lyrics-line[data-skeleton="true"]:nth-child(4) .hm-lyrics-text { width: 70%; }
-  .hm-lyrics-line[data-skeleton="true"]:nth-child(5) .hm-lyrics-text { width: 46%; }
+  .hm-lyrics-line[data-skeleton="true"]:nth-child(2) .hm-lyrics-text {
+    width: 78%;
+  }
+  .hm-lyrics-line[data-skeleton="true"]:nth-child(3) .hm-lyrics-text {
+    width: 54%;
+  }
+  .hm-lyrics-line[data-skeleton="true"]:nth-child(4) .hm-lyrics-text {
+    width: 70%;
+  }
+  .hm-lyrics-line[data-skeleton="true"]:nth-child(5) .hm-lyrics-text {
+    width: 46%;
+  }
 
   @keyframes hmLyricsSkeleton {
-    0% { background-position: 130% 0; }
-    100% { background-position: -130% 0; }
+    0% {
+      background-position: 130% 0;
+    }
+    100% {
+      background-position: -130% 0;
+    }
   }
 
   .hm-lyrics-origin {
@@ -3480,7 +3557,6 @@ export const cardStyles = css`
     display: none;
   }
 
-
   .hm-now-lyric {
     display: flex;
     align-items: center;
@@ -3602,7 +3678,8 @@ export const cardStyles = css`
   }
 
   /* 面板视图要真「占满」：没有歌词分栏时整组水平居中，别把封面和标题堆在左上角。 */
-  .hm-card[data-panel="true"]:not(.hm-short-landscape):not(.hm-panel-stack) .hm-main[data-side-lyrics="false"] {
+  .hm-card[data-panel="true"]:not(.hm-short-landscape):not(.hm-panel-stack)
+    .hm-main[data-side-lyrics="false"] {
     display: flex;
     justify-content: center;
     align-items: center;
@@ -3610,19 +3687,25 @@ export const cardStyles = css`
     overflow: hidden;
   }
 
-  .hm-card[data-panel="true"]:not(.hm-short-landscape):not(.hm-panel-stack) .hm-main[data-side-lyrics="false"] .hm-cover-wrap {
+  .hm-card[data-panel="true"]:not(.hm-short-landscape):not(.hm-panel-stack)
+    .hm-main[data-side-lyrics="false"]
+    .hm-cover-wrap {
     flex: 0 0 auto;
     width: calc(var(--hm-panel-cover, 420px) + 96px);
     height: 100%;
   }
 
-  .hm-card[data-panel="true"]:not(.hm-short-landscape):not(.hm-panel-stack) .hm-main[data-side-lyrics="false"] .hm-cover {
+  .hm-card[data-panel="true"]:not(.hm-short-landscape):not(.hm-panel-stack)
+    .hm-main[data-side-lyrics="false"]
+    .hm-cover {
     width: var(--hm-panel-cover, 420px);
     height: var(--hm-panel-cover, 420px);
     max-height: 100%;
   }
 
-  .hm-card[data-panel="true"]:not(.hm-short-landscape):not(.hm-panel-stack) .hm-main[data-side-lyrics="false"] .hm-info {
+  .hm-card[data-panel="true"]:not(.hm-short-landscape):not(.hm-panel-stack)
+    .hm-main[data-side-lyrics="false"]
+    .hm-info {
     flex: 0 1 auto;
     width: min(48%, 760px);
     max-width: min(48%, 760px);
@@ -3711,7 +3794,10 @@ export const cardStyles = css`
     }
 
     .hm-card[data-panel="true"] .hm-main {
-      grid-template-columns: minmax(0, var(--hm-panel-cover, 42%)) minmax(0, 1fr);
+      grid-template-columns: minmax(0, var(--hm-panel-cover, 42%)) minmax(
+          0,
+          1fr
+        );
       justify-items: stretch;
       text-align: left;
       align-items: center;
@@ -3817,7 +3903,9 @@ export const cardStyles = css`
       min-width: 64px;
     }
 
-    .hm-card[data-panel="true"] .hm-volume .hm-range::-webkit-slider-runnable-track {
+    .hm-card[data-panel="true"]
+      .hm-volume
+      .hm-range::-webkit-slider-runnable-track {
       height: 9px;
       box-shadow:
         inset 0 2px 4px rgba(0, 0, 0, 0.45),
@@ -3836,7 +3924,12 @@ export const cardStyles = css`
       width: 22px;
       height: 22px;
       margin-top: -6.5px;
-      background: radial-gradient(circle at 34% 28%, #ffffff 0%, #e9f8ff 58%, #cfe8ff 100%);
+      background: radial-gradient(
+        circle at 34% 28%,
+        #ffffff 0%,
+        #e9f8ff 58%,
+        #cfe8ff 100%
+      );
       box-shadow:
         0 0 0 3px rgba(var(--hm-a1-rgb), 0.2),
         0 0 20px rgba(var(--hm-a1-rgb), 0.9),
@@ -3846,7 +3939,12 @@ export const cardStyles = css`
     .hm-card[data-panel="true"] .hm-volume .hm-range::-moz-range-thumb {
       width: 22px;
       height: 22px;
-      background: radial-gradient(circle at 34% 28%, #ffffff 0%, #e9f8ff 58%, #cfe8ff 100%);
+      background: radial-gradient(
+        circle at 34% 28%,
+        #ffffff 0%,
+        #e9f8ff 58%,
+        #cfe8ff 100%
+      );
       box-shadow:
         0 0 0 3px rgba(var(--hm-a1-rgb), 0.2),
         0 0 20px rgba(var(--hm-a1-rgb), 0.9),
@@ -3908,11 +4006,21 @@ export const cardStyles = css`
       z-index: 0;
       border-radius: 50%;
       background:
-        radial-gradient(circle at 32% 24%, rgba(255, 255, 255, 0.16), transparent 40%),
-        radial-gradient(circle at 50% 52%, rgba(var(--hm-a1-rgb), 0.22), transparent 72%);
+        radial-gradient(
+          circle at 32% 24%,
+          rgba(255, 255, 255, 0.16),
+          transparent 40%
+        ),
+        radial-gradient(
+          circle at 50% 52%,
+          rgba(var(--hm-a1-rgb), 0.22),
+          transparent 72%
+        );
       filter: blur(4px);
       opacity: 0.6;
-      transition: opacity 0.2s ease, transform 0.2s ease;
+      transition:
+        opacity 0.2s ease,
+        transform 0.2s ease;
       pointer-events: none;
     }
 
@@ -3923,7 +4031,9 @@ export const cardStyles = css`
       height: clamp(22px, 8.2cqi, 32px);
       filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.55))
         drop-shadow(0 0 9px rgba(var(--hm-a1-rgb), 0.32));
-      transition: transform 0.18s ease, filter 0.18s ease;
+      transition:
+        transform 0.18s ease,
+        filter 0.18s ease;
     }
 
     .hm-card[data-panel="true"] .hm-transport .hm-btn[data-on="true"] {
@@ -3966,8 +4076,17 @@ export const cardStyles = css`
       border-radius: 50%;
       color: #fff;
       background:
-        radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.58) 0%, rgba(255, 255, 255, 0.12) 27%, transparent 49%),
-        linear-gradient(145deg, rgba(var(--hm-a1-rgb), 1) 0%, rgba(var(--hm-a2-rgb), 1) 100%);
+        radial-gradient(
+          circle at 30% 22%,
+          rgba(255, 255, 255, 0.58) 0%,
+          rgba(255, 255, 255, 0.12) 27%,
+          transparent 49%
+        ),
+        linear-gradient(
+          145deg,
+          rgba(var(--hm-a1-rgb), 1) 0%,
+          rgba(var(--hm-a2-rgb), 1) 100%
+        );
       box-shadow:
         0 18px 32px -14px rgba(var(--hm-a1-rgb), 0.95),
         0 8px 18px -8px rgba(var(--hm-a2-rgb), 0.85),
@@ -3985,7 +4104,11 @@ export const cardStyles = css`
       height: 38%;
       z-index: 1;
       border-radius: 50%;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), transparent);
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.5),
+        transparent
+      );
       filter: blur(1px);
       opacity: 0.85;
       pointer-events: none;
@@ -3998,7 +4121,11 @@ export const cardStyles = css`
       z-index: -1;
       border: none;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(var(--hm-a1-rgb), 0.3), transparent 68%);
+      background: radial-gradient(
+        circle,
+        rgba(var(--hm-a1-rgb), 0.3),
+        transparent 68%
+      );
       opacity: 0.45;
       pointer-events: none;
     }
@@ -4017,7 +4144,9 @@ export const cardStyles = css`
     }
 
     /* 音量条同步主题光效：更厚的轨道 + 立体发光滑块 */
-    .hm-card[data-panel="true"] .hm-volume .hm-range::-webkit-slider-runnable-track {
+    .hm-card[data-panel="true"]
+      .hm-volume
+      .hm-range::-webkit-slider-runnable-track {
       height: 9px;
       box-shadow:
         inset 0 2px 4px rgba(0, 0, 0, 0.45),
@@ -4028,7 +4157,12 @@ export const cardStyles = css`
       width: 22px;
       height: 22px;
       margin-top: -6.5px;
-      background: radial-gradient(circle at 34% 28%, #ffffff 0%, #e9f8ff 58%, #cfe8ff 100%);
+      background: radial-gradient(
+        circle at 34% 28%,
+        #ffffff 0%,
+        #e9f8ff 58%,
+        #cfe8ff 100%
+      );
       box-shadow:
         0 0 0 3px rgba(var(--hm-a1-rgb), 0.2),
         0 0 20px rgba(var(--hm-a1-rgb), 0.9),
@@ -4305,7 +4439,9 @@ export const cardStyles = css`
     display: none;
   }
 
-  .hm-card[data-thumb="md"] .hm-top-actions .hm-icon-btn:not([data-role="power"]):not([data-role="more"]) {
+  .hm-card[data-thumb="md"]
+    .hm-top-actions
+    .hm-icon-btn:not([data-role="power"]):not([data-role="more"]) {
     display: none;
   }
 
@@ -4361,7 +4497,9 @@ export const cardStyles = css`
     white-space: nowrap;
   }
 
-  .hm-card[data-thumb="sm"] .hm-top-actions .hm-icon-btn:not([data-role="more"]) {
+  .hm-card[data-thumb="sm"]
+    .hm-top-actions
+    .hm-icon-btn:not([data-role="more"]) {
     display: none;
   }
 
@@ -4860,7 +4998,9 @@ export const cardStyles = css`
     padding-top: clamp(28px, 5.6cqi, 34px);
   }
 
-  .hm-card.hm-narrow-panel.hm-panel-compact[data-panel="true"] .hm-main[data-side-lyrics] .hm-info {
+  .hm-card.hm-narrow-panel.hm-panel-compact[data-panel="true"]
+    .hm-main[data-side-lyrics]
+    .hm-info {
     width: min(92%, 560px);
     max-width: min(92%, 560px);
   }
@@ -4951,7 +5091,9 @@ export const cardStyles = css`
     /* 首列按「封面 + 环带外扩」给宽：环形音柱向封面外伸 band/2，
        这一格不放宽，右半圈就会压到标题/歌手文字上。
        文字列从这里往右站，标题不再贴着封面。 */
-    grid-template-columns: calc(var(--hm-cover-size, 98px) + var(--hm-ring-band, 0px) * 0.5 + 8px) minmax(0, 1fr);
+    grid-template-columns: calc(
+        var(--hm-cover-size, 98px) + var(--hm-ring-band, 0px) * 0.5 + 8px
+      ) minmax(0, 1fr);
     justify-items: stretch;
     text-align: left;
     align-items: center;

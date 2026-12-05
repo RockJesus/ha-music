@@ -1,6 +1,6 @@
 // HA Music —— 常量、主题、特性位、文案
 
-export const CARD_VERSION = "2.67.14";
+export const CARD_VERSION = "2.67.15";
 export const CARD_TYPE = "ha-music";
 export const CARD_NAME = "HA Music";
 
@@ -203,6 +203,7 @@ const EN = {
   webPlayerConnecting: "Connecting…",
   webPlayerConnected: "This browser is ready to play",
   webPlayerWaitEntity: "Player connected; waiting for Home Assistant entity",
+  webPlayerOffline: "Session lost — tap Reconnect",
   queueEmpty: "Nothing queued on this player — pick a track in Music Assistant",
   mediaLost: "Source unavailable — re-authenticate the provider in MA",
   bitPerfect: "Bit-perfect",
@@ -324,6 +325,7 @@ const ZH = {
   webPlayerConnecting: "正在连接…",
   webPlayerConnected: "本机浏览器已可播放",
   webPlayerWaitEntity: "播放器已连接，正在等待 Home Assistant 实体",
+  webPlayerOffline: "会话已断开，点「重新连接」",
   queueEmpty: "这个播放器队列里没有曲目，先去 Music Assistant 里选一首",
   mediaLost: "音源不可用，请重新登录音乐提供器",
   bitPerfect: "比特完美",

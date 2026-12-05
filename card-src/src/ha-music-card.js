@@ -13,7 +13,12 @@ import {
   translator,
   mediaClassLabel,
 } from "./const.js";
-import { PROTOCOL_VERSION, protocolMatches, protocolErrorText, queueEventCompatible } from "./protocol.js";
+import {
+  PROTOCOL_VERSION,
+  protocolMatches,
+  protocolErrorText,
+  queueEventCompatible,
+} from "./protocol.js";
 import {
   clamp,
   formatTime,
@@ -42,7 +47,18 @@ import {
 import { paletteFor } from "./palette.js";
 import { nextFrame, cancelFrame } from "./tick.js";
 import { fallbackCover } from "./fallback-cover.js";
-import { installDocks, loadDockPref, saveDockPref, subscribeDockPref, uninstallDock, normalizeDockModes, normalizeDockEntities, normalizeDockThemes, normalizeDockFollow, DOCK_REMOVE_EVENT } from "./dock.js";
+import {
+  installDocks,
+  loadDockPref,
+  saveDockPref,
+  subscribeDockPref,
+  uninstallDock,
+  normalizeDockModes,
+  normalizeDockEntities,
+  normalizeDockThemes,
+  normalizeDockFollow,
+  DOCK_REMOVE_EVENT,
+} from "./dock.js";
 import {
   installLyricDock,
   uninstallLyricDock,
@@ -68,7 +84,10 @@ const MOBILE_MEDIA =
 const CHIP_LONG_PRESS_MS = 380;
 
 function isMobileUi() {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+  if (
+    typeof window === "undefined" ||
+    typeof window.matchMedia !== "function"
+  ) {
     return false;
   }
   return Boolean(window.matchMedia(MOBILE_MEDIA).matches);
@@ -77,7 +96,8 @@ function isMobileUi() {
 // HA 的 media_position 是采样值，media_position_updated_at 才是采样时刻。
 // 进度必须以采样时刻为锚点，否则状态更新延迟会被当成“歌曲还没播到那里”。
 function positionAnchor(stamp, now = Date.now()) {
-  const parsed = typeof stamp === "number" ? stamp : Date.parse(String(stamp || ""));
+  const parsed =
+    typeof stamp === "number" ? stamp : Date.parse(String(stamp || ""));
   if (!Number.isFinite(parsed)) return now;
   return Math.min(parsed, now);
 }
@@ -149,7 +169,8 @@ const QUEUE_WINDOW_SIZE = 120;
 const CARD_ENTITY_PREF_PREFIX = "ha-music-entities:";
 
 function cardEntityPrefKey(list) {
-  const path = String(window.location?.pathname || "").replace(/\/+$/, "") || "/";
+  const path =
+    String(window.location?.pathname || "").replace(/\/+$/, "") || "/";
   return `${CARD_ENTITY_PREF_PREFIX}${path}:${list.join("|")}`;
 }
 
@@ -270,6 +291,8 @@ class HaMusicCard extends LitElement {
     this._webLastState = "";
     this._webPlayerId = "";
     this._webExposeError = "";
+    // MA 认为这条 Sendspin 会话已离线：曝光再多次也换不来实体，只能重建。
+    this._webSessionDead = false;
     this._webRetryTimer = null;
     this._webRegisterRound = 0;
     this._webEntity = "";
@@ -320,7 +343,13 @@ class HaMusicCard extends LitElement {
     this._lyricsOpen = false;
     this._lyricsSlot = false;
     this._lyricsKey = "";
-    this._lyrics = { status: "idle", lines: [], plain: [], instrumental: false, source: "" };
+    this._lyrics = {
+      status: "idle",
+      lines: [],
+      plain: [],
+      instrumental: false,
+      source: "",
+    };
     this._lyricsActive = -1;
     this._lyricsScrolled = -2;
     this._lyricsOffset = this._loadLyricsOffset();
@@ -418,7 +447,8 @@ class HaMusicCard extends LitElement {
     const resumed = Boolean(prior && prior.state !== state?.state);
     // 同一首播放中把采样时刻作为时钟起点，补上 HA 状态上报的延迟；
     // 换歌、恢复播放或没有时间戳时则从当前时刻开始。
-    const anchor = trackChanged || resumed || !stamp ? now : positionAnchor(stamp, now);
+    const anchor =
+      trackChanged || resumed || !stamp ? now : positionAnchor(stamp, now);
     if (
       !prior ||
       trackChanged ||
@@ -442,7 +472,8 @@ class HaMusicCard extends LitElement {
     if (trackChanged || (prior && prior.entityId !== entityId)) {
       this._resetAudioShape();
     }
-    if (this._settleSeekPending(state, attrs, trackChanged)) this.requestUpdate();
+    if (this._settleSeekPending(state, attrs, trackChanged))
+      this.requestUpdate();
     // 切歌立即重绘，并同步解析当前封面，不依赖下一次整卡 updated()。
     if (trackChanged) this.requestUpdate();
     // 切歌时 MA 还没算完 processing chain：规格先到了、bit_perfect 还是 null，
@@ -489,13 +520,19 @@ class HaMusicCard extends LitElement {
           ? [config.entity]
           : [];
     if (!list.length) {
-      throw new Error("ha-music: 需要配置 entity（media_player.*）或 entities 列表");
+      throw new Error(
+        "ha-music: 需要配置 entity（media_player.*）或 entities 列表",
+      );
     }
     const prevTheme = this._config?.theme;
     this._config = { ...config };
     this._entityPrefKey = cardEntityPrefKey(list);
     // 卡片设置（编辑器 / YAML）里的 theme 变更时，清掉运行时选择，回到设置值
-    if (prevTheme !== undefined && prevTheme !== config.theme && this._themeOverride) {
+    if (
+      prevTheme !== undefined &&
+      prevTheme !== config.theme &&
+      this._themeOverride
+    ) {
       this._themeOverride = null;
       try {
         window.localStorage?.removeItem("ha-music-theme");
@@ -556,7 +593,9 @@ class HaMusicCard extends LitElement {
     // 手机/平板判定随时可能随旋转或窗口变化；变化时重新挂载全局悬浮层，
     // 只影响粗指针窄屏，桌面与平板仍保持原 UI。
     this._mobileMq =
-      typeof window.matchMedia === "function" ? window.matchMedia(MOBILE_MEDIA) : null;
+      typeof window.matchMedia === "function"
+        ? window.matchMedia(MOBILE_MEDIA)
+        : null;
     this._onMobileChange = () => {
       this._installDock();
       this._installLyricDock();
@@ -644,7 +683,10 @@ class HaMusicCard extends LitElement {
     this._unsubscribeDockPref?.();
     this._unsubscribeDockPref = null;
     window.removeEventListener(DOCK_REMOVE_EVENT, this._onDockRemove);
-    window.removeEventListener(LYRIC_DOCK_REMOVE_EVENT, this._onLyricDockRemove);
+    window.removeEventListener(
+      LYRIC_DOCK_REMOVE_EVENT,
+      this._onLyricDockRemove,
+    );
     document.removeEventListener("visibilitychange", this._onVisibilityChange);
     if (this._unlockWebAudio) {
       document.removeEventListener("pointerdown", this._unlockWebAudio, true);
@@ -698,7 +740,10 @@ class HaMusicCard extends LitElement {
     }
     if (this._onViewportResize) {
       window.removeEventListener("resize", this._onViewportResize);
-      window.visualViewport?.removeEventListener("resize", this._onViewportResize);
+      window.visualViewport?.removeEventListener(
+        "resize",
+        this._onViewportResize,
+      );
       this._onViewportResize = null;
     }
     if (this._onSpectrumGesture) {
@@ -741,7 +786,8 @@ class HaMusicCard extends LitElement {
     // 本机 Web 播放器常驻：仪表盘重渲染会用保存的配置覆盖内存态，这里
     // 每次取实体列表都把它补回来，停止/闲置都不会从列表里消失。
     const pinned = this._localWebEntity;
-    if (pinned && this._hass?.states?.[pinned] && !out.includes(pinned)) out.push(pinned);
+    if (pinned && this._hass?.states?.[pinned] && !out.includes(pinned))
+      out.push(pinned);
     return out;
   }
 
@@ -885,7 +931,13 @@ class HaMusicCard extends LitElement {
     this._lyricsOpen = false;
     this._lyricsActive = -1;
     this._lyricsScrolled = -2;
-    this._lyrics = { status: "idle", lines: [], plain: [], instrumental: false, source: "" };
+    this._lyrics = {
+      status: "idle",
+      lines: [],
+      plain: [],
+      instrumental: false,
+      source: "",
+    };
   }
 
   _loadLyricsOffset() {
@@ -902,7 +954,7 @@ class HaMusicCard extends LitElement {
     try {
       localStorage.setItem(
         "ha-music-lyrics-offset",
-        String(Number(this._lyricsOffset.toFixed(1)))
+        String(Number(this._lyricsOffset.toFixed(1))),
       );
     } catch (error) {
       /* localStorage 不可用时只保留当前会话 */
@@ -913,7 +965,7 @@ class HaMusicCard extends LitElement {
     this._lyricsOffset = clamp(
       Math.round((this._lyricsOffset + delta) * 10) / 10,
       -5,
-      5
+      5,
     );
     this._saveLyricsOffset();
     this._lyricsScrolled = -2;
@@ -958,10 +1010,15 @@ class HaMusicCard extends LitElement {
     }
     const entityId = this._eid();
     const subKey = `${entityId}|${this._lyricsOffset}`;
-    if (!force && subKey === this._lyricsSubKey && (this._lyricsUnsub || this._lyricsPending)) {
+    if (
+      !force &&
+      subKey === this._lyricsSubKey &&
+      (this._lyricsUnsub || this._lyricsPending)
+    ) {
       return;
     }
-    if (this._lyricsSubKey && this._lyricsSubKey !== subKey) this._teardownStudioLyrics();
+    if (this._lyricsSubKey && this._lyricsSubKey !== subKey)
+      this._teardownStudioLyrics();
     this._lyricsSubKey = subKey;
     this._lyricsPending = true;
     const handle = (unsubscribe) => {
@@ -1001,8 +1058,8 @@ class HaMusicCard extends LitElement {
             offset: this._lyricsOffset,
             force: Boolean(this._lyricsForce),
           },
-          { resubscribe: true }
-        )
+          { resubscribe: true },
+        ),
       )
         .then(handle)
         .catch(fail);
@@ -1050,7 +1107,7 @@ class HaMusicCard extends LitElement {
       // 进度停在歌中间。这种情况保留已经解析好的歌词，不要把侧栏清成「未找到歌词」。
       const media = this._readMedia();
       const keepLines = Boolean(
-        this._lyrics?.lines?.length || this._lyrics?.plain?.length
+        this._lyrics?.lines?.length || this._lyrics?.plain?.length,
       );
       let sameTrack = false;
       if (keepLines && this._lyrics?.status === "ready" && media.title) {
@@ -1112,7 +1169,9 @@ class HaMusicCard extends LitElement {
           text: String(line.text || ""),
         }))
       : [];
-    const plain = Array.isArray(event.plain) ? event.plain.map((line) => String(line)) : [];
+    const plain = Array.isArray(event.plain)
+      ? event.plain.map((line) => String(line))
+      : [];
     const ready = event.status === "ready" && (lines.length || plain.length);
     if (event.track_id && event.track_id !== this._lyricsTrackId) {
       this._lyricsTrackId = event.track_id;
@@ -1136,7 +1195,9 @@ class HaMusicCard extends LitElement {
               start: event.window.start,
               end: Math.max(event.window.start + 1, event.window.end ?? 0),
               anchor: Number(event.window.anchor) || 0,
-              active: Number.isInteger(event.window.active) ? event.window.active : -1,
+              active: Number.isInteger(event.window.active)
+                ? event.window.active
+                : -1,
             }
           : null,
     };
@@ -1168,13 +1229,19 @@ class HaMusicCard extends LitElement {
     // 之外，也把圆圈顶出卡片被裁。
     const width = Math.max(
       40,
-      Math.round(cover.getBoundingClientRect().width || this._coverPx(this._layoutKey())),
+      Math.round(
+        cover.getBoundingClientRect().width || this._coverPx(this._layoutKey()),
+      ),
     );
     // 窄屏面板同样要留出足够的环形律动空间。之前只外扩 10px，封面半径
     // 已经大于画布半径，音柱几乎全部画在画布外，只剩零星几根短线。
     const narrowPanel =
       Boolean(this._panel) &&
-      Boolean(this.renderRoot?.querySelector?.(".hm-card")?.classList?.contains("hm-narrow-panel"));
+      Boolean(
+        this.renderRoot
+          ?.querySelector?.(".hm-card")
+          ?.classList?.contains("hm-narrow-panel"),
+      );
     const hardBand = narrowPanel
       ? Math.min(120, Math.max(84, Math.round(width * 0.24)))
       : width >= 300
@@ -1223,9 +1290,11 @@ class HaMusicCard extends LitElement {
         // 把封面挤进比自身更窄的格子，宽高被压成椭圆。差多少补多少，
         // 大多数卡片天然留白够用，inset 就是 0，封面保持正圆。
         let inset = Math.max(0, Math.min(16, Math.round(need - natLeft)));
-        if (natRight - inset < need) inset = Math.max(0, Math.min(inset, Math.round(natRight - need)));
+        if (natRight - inset < need)
+          inset = Math.max(0, Math.min(inset, Math.round(natRight - need)));
         const avail =
-          Math.min(natLeft + inset, natRight - inset, natTop, natBottom) - margin;
+          Math.min(natLeft + inset, natRight - inset, natTop, natBottom) -
+          margin;
         const fitBand = Math.max(0, Math.floor(2 * (avail - half)));
         if (fitBand < band) band = fitBand;
         ringInset = Math.round(inset);
@@ -1259,7 +1328,8 @@ class HaMusicCard extends LitElement {
       typeof window !== "undefined" &&
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const first = (value) => (Array.isArray(value) ? value[0] || "" : value || "");
+    const first = (value) =>
+      Array.isArray(value) ? value[0] || "" : value || "";
     const active = state?.state === "playing" && !reduceMotion;
     const wrap = cover.parentElement;
     if (wrap) wrap.dataset.eq = active ? "true" : "false";
@@ -1332,11 +1402,14 @@ class HaMusicCard extends LitElement {
         const r = sib.getBoundingClientRect();
         if (r.width < 2 || r.height < 2) continue;
         if (r.bottom <= coverRect.top + 2) top = Math.max(top, r.bottom + 4);
-        else if (r.top >= coverRect.bottom - 2) bottom = Math.min(bottom, r.top - 4);
+        else if (r.top >= coverRect.bottom - 2)
+          bottom = Math.min(bottom, r.top - 4);
       }
     }
     const infoRect = info?.getBoundingClientRect?.();
-    const twoCol = Boolean(infoRect && infoRect.width > 1 && infoRect.left > coverRect.right - 8);
+    const twoCol = Boolean(
+      infoRect && infoRect.width > 1 && infoRect.left > coverRect.right - 8,
+    );
     if (twoCol) right = Math.min(right, infoRect.left - 4);
     const clearance = Math.min(cy - top, bottom - cy, cx - left, right - cx);
     // size/2 = width/2 + band/2，再留 5px 给描边和圆头线帽
@@ -1357,7 +1430,13 @@ class HaMusicCard extends LitElement {
       this._lyricsKey = "";
       this._lyricsTrackId = "";
       if (this._lyrics.status !== "idle") {
-        this._lyrics = { status: "idle", lines: [], plain: [], instrumental: false, source: "" };
+        this._lyrics = {
+          status: "idle",
+          lines: [],
+          plain: [],
+          instrumental: false,
+          source: "",
+        };
         this._lyricsActive = -1;
         this._lyricsScrolled = -2;
         this.requestUpdate();
@@ -1365,11 +1444,20 @@ class HaMusicCard extends LitElement {
       return;
     }
     const entityId = this._eid();
-    if (this._lyricsKey === entityId && (this._lyricsUnsub || this._lyricsPending)) return;
+    if (
+      this._lyricsKey === entityId &&
+      (this._lyricsUnsub || this._lyricsPending)
+    )
+      return;
     // 同一首（实体+标题+歌手+偏移）已经请求失败过：不再重复进入。
     // 否则 fail() 里的 requestUpdate 会再次触发 updated() → 这里 → requestUpdate，
     // 形成同步自激循环，把主线程占满（歌词服务异常/未装订阅命令时必现）。
-    const attemptKey = [entityId, media.title, media.artist || "", this._lyricsOffset].join("\u001f");
+    const attemptKey = [
+      entityId,
+      media.title,
+      media.artist || "",
+      this._lyricsOffset,
+    ].join("\u001f");
     if (this._lyricsFailedKey === attemptKey) return;
     this._lyricsAttemptKey = attemptKey;
     const wasLoading = this._lyrics?.status === "loading";
@@ -1397,7 +1485,8 @@ class HaMusicCard extends LitElement {
   }
 
   _sideLyricsVisible() {
-    if (!this._lyricsEnabled() || this._thumbMode() || this._lyricsOpen) return false;
+    if (!this._lyricsEnabled() || this._thumbMode() || this._lyricsOpen)
+      return false;
     if (this._layoutKey() !== "full") return false;
     return (this._width || 0) >= 640 && (this._height || 0) >= 480;
   }
@@ -1456,7 +1545,8 @@ class HaMusicCard extends LitElement {
       // 宽屏横排：放宽内容宽度，避免超宽屏两侧大片留白。
       if (width >= 760 && height >= 340 && aspect >= 2.1) return "wide";
       if (aspect <= 0.62 && height >= 480) return "tall";
-      if (aspect >= 0.8 && aspect <= 1.25 && width >= 320 && height >= 320) return "square";
+      if (aspect >= 0.8 && aspect <= 1.25 && width >= 320 && height >= 320)
+        return "square";
     }
     return "normal";
   }
@@ -1466,7 +1556,13 @@ class HaMusicCard extends LitElement {
     if (this._thumbMode()) return "full";
     if (this._panel) {
       // 面板/预览也可能是宽而矮的格子（如 460×320），不能一律 full 竖排。
-      if (this._width && this._height && this._width < 620 && this._height < 460) return "compact";
+      if (
+        this._width &&
+        this._height &&
+        this._width < 620 &&
+        this._height < 460
+      )
+        return "compact";
       return "full";
     }
     const requested = this._config?.layout || "adaptive";
@@ -1480,11 +1576,12 @@ class HaMusicCard extends LitElement {
       const shape = this._shape();
       if (shape === "banner") return "compact";
       // 宽屏但不够高（1000×360 这类默认格子）：full 竖排会切掉播放键，降级紧凑单行
-      if (shape === "wide") return (height && height < 470) ? "compact" : "full";
+      if (shape === "wide") return height && height < 470 ? "compact" : "full";
       // 极窄卡片（≈240px 方格）连标题都会溢出，统一走单行 mini。
       // 极小方格（240×240）留 mini 会只剩控制键、没有歌名，改成紧凑版式；
       // 只有明显偏横幅的极小卡才走 mini。
-      if (width < 300 && (aspect >= 1.5 || !height || height < 180)) return "mini";
+      if (width < 300 && (aspect >= 1.5 || !height || height < 180))
+        return "mini";
       if (shape === "tall") return "full";
       if (shape === "square") {
         return width < 520 || (height && height < 440) ? "compact" : "full";
@@ -1511,14 +1608,19 @@ class HaMusicCard extends LitElement {
     const height = this._height || 0;
     if (this._thumbMode()) {
       const tier = this._thumbTier();
-      if (tier === "lg") return Math.round(Math.min(260, Math.max(160, height * 0.34)));
+      if (tier === "lg")
+        return Math.round(Math.min(260, Math.max(160, height * 0.34)));
       if (tier === "md") {
         const width = this._width || 0;
         return Math.round(
-          Math.min(180, width ? width * 0.45 : 180, Math.max(96, height * 0.32))
+          Math.min(
+            180,
+            width ? width * 0.45 : 180,
+            Math.max(96, height * 0.32),
+          ),
         );
       }
-      return Math.round(Math.min(120, Math.max(64, height * 0.30)));
+      return Math.round(Math.min(120, Math.max(64, height * 0.3)));
     }
     const shape = this._shape();
     if (shape === "banner") {
@@ -1527,12 +1629,17 @@ class HaMusicCard extends LitElement {
     if (shape === "wide") {
       // 宽而矮的默认格子（1000×360）若封面取 120 会把底部音量行顶出卡片
       const h = this._height || 0;
-      return Math.round(Math.min(210, Math.max(88, h * (h < 460 ? 0.24 : 0.3))));
+      return Math.round(
+        Math.min(210, Math.max(88, h * (h < 460 ? 0.24 : 0.3))),
+      );
     }
     if (shape === "tall") {
       const width = this._width || 0;
       return Math.round(
-        Math.min(260, Math.max(140, Math.min(width * 0.6, (this._height || 0) * 0.3)))
+        Math.min(
+          260,
+          Math.max(140, Math.min(width * 0.6, (this._height || 0) * 0.3)),
+        ),
       );
     }
     if (layout === "mini") return 44;
@@ -1543,7 +1650,9 @@ class HaMusicCard extends LitElement {
     if (layout === "compact") {
       // 极矮小卡（<270）封面再收一档，否则播放键会被挤出卡片
       const base = Math.min(88, Math.max(52, height * 0.26));
-      return this._tight() ? Math.round(Math.min(64, Math.max(40, base * 0.72))) : Math.round(base);
+      return this._tight()
+        ? Math.round(Math.min(64, Math.max(40, base * 0.72)))
+        : Math.round(base);
     }
     return Math.round(Math.min(178, Math.max(76, height * 0.22)));
   }
@@ -1573,7 +1682,8 @@ class HaMusicCard extends LitElement {
   }
 
   _themeKey() {
-    if (this._themeOverride && THEMES[this._themeOverride]) return this._themeOverride;
+    if (this._themeOverride && THEMES[this._themeOverride])
+      return this._themeOverride;
     const theme = this._config?.theme;
     return theme && THEMES[theme] ? theme : DEFAULT_THEME;
   }
@@ -1590,7 +1700,9 @@ class HaMusicCard extends LitElement {
   _themeLabel(key) {
     const label = THEMES[key]?.label;
     if (!label) return key;
-    return String(this._hass?.language || "").startsWith("zh") ? label.zh : label.en;
+    return String(this._hass?.language || "").startsWith("zh")
+      ? label.zh
+      : label.en;
   }
 
   _toggleThemeMenu() {
@@ -1675,7 +1787,9 @@ class HaMusicCard extends LitElement {
         action: "get",
         entity_id: this._eid(),
       });
-      const effect = SFX_PRESETS.includes(result?.effect) ? result.effect : "off";
+      const effect = SFX_PRESETS.includes(result?.effect)
+        ? result.effect
+        : "off";
       if (effect !== this._sfxKey) {
         this._sfxKey = effect;
         try {
@@ -1714,7 +1828,9 @@ class HaMusicCard extends LitElement {
         try {
           target.webkitRequestFullscreen?.();
         } catch {
-          this._notify(translator(this._hass?.language)("fullscreenUnsupported"));
+          this._notify(
+            translator(this._hass?.language)("fullscreenUnsupported"),
+          );
         }
       });
     } catch {
@@ -1745,7 +1861,11 @@ class HaMusicCard extends LitElement {
 
     if (usePalette) {
       if (palette) {
-        const mixed = mixHsl(base2, { h: palette.h2, s: palette.s2, l: palette.l2 }, 0.5);
+        const mixed = mixHsl(
+          base2,
+          { h: palette.h2, s: palette.s2, l: palette.l2 },
+          0.5,
+        );
         a2 = mixed.css;
         rgb2 = mixed.rgb;
         glowRgb = palette.rgb1;
@@ -1892,7 +2012,10 @@ class HaMusicCard extends LitElement {
         const name = friendlyName(this._hass, fallback, fallback);
         this._switchEntity(fallback, false);
         this._notify(
-          `${translator(this._hass?.language)("autoSwitchPlayer")} ${name}`.slice(0, 120)
+          `${translator(this._hass?.language)("autoSwitchPlayer")} ${name}`.slice(
+            0,
+            120,
+          ),
         );
         this._guard(this._resumePlay(fallback));
         return;
@@ -1910,7 +2033,7 @@ class HaMusicCard extends LitElement {
     });
     if (!live.length) return "";
     const playing = live.find((entityId) =>
-      ["playing", "buffering"].includes(this._hass.states[entityId].state)
+      ["playing", "buffering"].includes(this._hass.states[entityId].state),
     );
     if (playing) return playing;
     return live.find((entityId) => entityId !== this._eid()) || "";
@@ -1937,7 +2060,11 @@ class HaMusicCard extends LitElement {
     const t = translator(this._hass?.language);
     // 队列条目还在但取不到音频流（提供器授权过期、曲目下架）时，
     // HA 只会回一句 media item could not be found，这里换成能指导操作的提示。
-    if (/could not be found|not found|cannot be found|找不到|no playable item/i.test(raw)) {
+    if (
+      /could not be found|not found|cannot be found|找不到|no playable item/i.test(
+        raw,
+      )
+    ) {
       return t("mediaLost");
     }
     if (/credential|login|unauthori|forbidden|授权|登录|token/i.test(raw)) {
@@ -1953,7 +2080,8 @@ class HaMusicCard extends LitElement {
     const id = contentId || this._trackContentId(entityId);
     if (!id) return false;
     const attrs = this._state(entityId)?.attributes || {};
-    let mediaType = String(attrs.media_content_type || "track").trim() || "track";
+    let mediaType =
+      String(attrs.media_content_type || "track").trim() || "track";
     if (mediaType === "music") mediaType = "track";
     try {
       await this._hass.callService("music_assistant", "play_media", {
@@ -1977,8 +2105,10 @@ class HaMusicCard extends LitElement {
       await this._call("media_play", {}, "media_player", entityId);
       return true;
     } catch (error) {
-      if (contentId && (await this._startTrackOnPlayer(entityId, contentId))) return true;
-      if (!contentId) this._notify(translator(this._hass?.language)("queueEmpty"));
+      if (contentId && (await this._startTrackOnPlayer(entityId, contentId)))
+        return true;
+      if (!contentId)
+        this._notify(translator(this._hass?.language)("queueEmpty"));
       else this._notify(this._playErrorText(error));
       return false;
     }
@@ -2003,7 +2133,8 @@ class HaMusicCard extends LitElement {
       Promise.resolve(moving).catch(async (error) => {
         // 队列条目丢了的时候切歌同样会报 item not found，用快照里的邻曲补一枪。
         const fallback = this._queueNeighborContent(direction);
-        if (fallback && (await this._startTrackOnPlayer(entityId, fallback))) return;
+        if (fallback && (await this._startTrackOnPlayer(entityId, fallback)))
+          return;
         this._notify(this._playErrorText(error));
       }),
     );
@@ -2040,14 +2171,19 @@ class HaMusicCard extends LitElement {
   _ensureQueueSnapshot() {
     // 滑动时要用邻曲封面，队列快照还没到就先补一次。
     if (!this._studioReady?.() || this._thumbMode?.()) return;
-    if (Array.isArray(this._queueSnapshot?.items) && this._queueSnapshot.items.length) return;
+    if (
+      Array.isArray(this._queueSnapshot?.items) &&
+      this._queueSnapshot.items.length
+    )
+      return;
     if (this._queueSnapshotTask) return;
     try {
       this._queueSnapshotTask = this._queueCommand("snapshot")
         .then((response) => {
           this._queueSnapshotTask = null;
           const queue = response?.result?.queue || response?.queue;
-          if (!queue || !Array.isArray(queue.items) || !queue.items.length) return;
+          if (!queue || !Array.isArray(queue.items) || !queue.items.length)
+            return;
           this._queueSnapshot = queue;
           this.requestUpdate();
         })
@@ -2098,7 +2234,8 @@ class HaMusicCard extends LitElement {
       peek.style.backgroundImage = `url("${art}")`;
     }
     // 邻曲封面略微缩一点出现，两张圆盘才塞得进卡片宽度，也带出层次。
-    const offset = direction === "next" ? limited + size * 0.94 : limited - size * 0.94;
+    const offset =
+      direction === "next" ? limited + size * 0.94 : limited - size * 0.94;
     peek.style.transition = "none";
     peek.style.transform = `translate3d(${Math.round(offset)}px, 0, 0) scale(${(0.82 + travel * 0.18).toFixed(3)})`;
     peek.style.opacity = String(Math.min(1, travel * 1.5));
@@ -2219,7 +2356,8 @@ class HaMusicCard extends LitElement {
         const title = this._readMedia()?.title || "";
         const arrived = title !== beforeTitle;
         if (!arrived) {
-          if (Date.now() < deadline) this._coverDragTimer = setTimeout(settle, 60);
+          if (Date.now() < deadline)
+            this._coverDragTimer = setTimeout(settle, 60);
           else reveal();
           return;
         }
@@ -2232,9 +2370,12 @@ class HaMusicCard extends LitElement {
         const want = this._coverUrlFor();
         const shown = this._coverLayers?.[this._coverSlot] || "";
         const incomingReady =
-          this._coverPending !== "" && Boolean(this._coverReady?.[1 - this._coverSlot]);
+          this._coverPending !== "" &&
+          Boolean(this._coverReady?.[1 - this._coverSlot]);
         const sameArt = !want || want === shown;
-        const settledNow = sameArt ? Date.now() - arrivedAt >= 560 : incomingReady;
+        const settledNow = sameArt
+          ? Date.now() - arrivedAt >= 560
+          : incomingReady;
         if (!settledNow && Date.now() < artDeadline) {
           this._coverDragTimer = setTimeout(settle, 60);
           return;
@@ -2246,7 +2387,11 @@ class HaMusicCard extends LitElement {
   }
 
   _onCoverPointerDown(event) {
-    if (this._thumbMode() || (event.pointerType === "mouse" && event.button !== 0)) return;
+    if (
+      this._thumbMode() ||
+      (event.pointerType === "mouse" && event.button !== 0)
+    )
+      return;
     this._coverSuppressClick = false;
     if (this._coverSuppressTimer) clearTimeout(this._coverSuppressTimer);
     if (this._coverDragTimer) {
@@ -2324,7 +2469,8 @@ class HaMusicCard extends LitElement {
   // 避免和 _onCoverClick 双触发），落在封面圆 +6px 光环内的才补一次播放/暂停。
   _onCoverWrapClick(event) {
     if (this._thumbMode()) return;
-    const path = typeof event.composedPath === "function" ? event.composedPath() : [];
+    const path =
+      typeof event.composedPath === "function" ? event.composedPath() : [];
     if (path.some((node) => node?.classList?.contains?.("hm-cover"))) return;
     if (this._ringSeeking) return;
     const cover = this.renderRoot?.querySelector?.(".hm-cover");
@@ -2332,7 +2478,8 @@ class HaMusicCard extends LitElement {
     const rect = cover.getBoundingClientRect();
     const dx = event.clientX - (rect.left + rect.width / 2);
     const dy = event.clientY - (rect.top + rect.height / 2);
-    if (!rect.width || Math.hypot(dx, dy) > rect.width / 2 + COVER_TAP_HALO) return;
+    if (!rect.width || Math.hypot(dx, dy) > rect.width / 2 + COVER_TAP_HALO)
+      return;
     this._coverCue("tap");
     this._togglePlay();
   }
@@ -2378,10 +2525,17 @@ class HaMusicCard extends LitElement {
     const position = Number(attrs?.media_position);
     const stampChanged =
       String(attrs?.media_position_updated_at || "") !== pending.stamp;
-    const moved = Number.isFinite(position) && Math.abs(position - pending.from) > 1;
-    const reached = Number.isFinite(position) && Math.abs(position - pending.value) <= 2;
+    const moved =
+      Number.isFinite(position) && Math.abs(position - pending.from) > 1;
+    const reached =
+      Number.isFinite(position) && Math.abs(position - pending.value) <= 2;
     const expired = Date.now() - pending.at > 8000;
-    if (!state || trackChanged || expired || (reached && (stampChanged || moved))) {
+    if (
+      !state ||
+      trackChanged ||
+      expired ||
+      (reached && (stampChanged || moved))
+    ) {
       if (this._seekSettleTimer) clearTimeout(this._seekSettleTimer);
       this._seekSettleTimer = null;
       this._seekPending = null;
@@ -2423,11 +2577,21 @@ class HaMusicCard extends LitElement {
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
     const radius = rect.width / 2;
-    const eqRect = root?.querySelector?.(".hm-cover-eq")?.getBoundingClientRect?.();
-    const outer = Math.max(radius + 16, eqRect?.width ? eqRect.width / 2 : radius + 56);
+    const eqRect = root
+      ?.querySelector?.(".hm-cover-eq")
+      ?.getBoundingClientRect?.();
+    const outer = Math.max(
+      radius + 16,
+      eqRect?.width ? eqRect.width / 2 : radius + 56,
+    );
     // 起点必须落在封面外 COVER_TAP_HALO（6px）之外：封面本体（含圆形按钮外接的四个角）
     // 永远是播放/暂停，否则手指点在封面右缘或四角时会被判成“拖进度”，preventDefault 吞掉 click。
-    const dist = ringBandHit(event.clientX - cx, event.clientY - cy, radius, outer);
+    const dist = ringBandHit(
+      event.clientX - cx,
+      event.clientY - cy,
+      radius,
+      outer,
+    );
     if (dist == null) return null;
     return { cx, cy, radius, outer };
   }
@@ -2457,7 +2621,8 @@ class HaMusicCard extends LitElement {
     if (!this._readMedia().duration) return;
     if (this._ringSeeking) return;
     // 按下点在封面按钮上（包括圆外四角）一律交给封面点击，绝不启动环形拖拽。
-    const path = typeof event.composedPath === "function" ? event.composedPath() : [];
+    const path =
+      typeof event.composedPath === "function" ? event.composedPath() : [];
     if (path.some((node) => node?.classList?.contains?.("hm-cover"))) return;
     const band = this._ringBand(event);
     if (!band) return;
@@ -2478,14 +2643,24 @@ class HaMusicCard extends LitElement {
       this._setRingHover(Boolean(this._ringBand(event)));
       return;
     }
-    if (event.pointerId != null && this._ringSeekId != null && event.pointerId !== this._ringSeekId) return;
+    if (
+      event.pointerId != null &&
+      this._ringSeekId != null &&
+      event.pointerId !== this._ringSeekId
+    )
+      return;
     event.preventDefault();
     this._applyRingSeek(event);
   }
 
   _onRingSeekUp(event) {
     if (!this._ringSeeking) return;
-    if (event.pointerId != null && this._ringSeekId != null && event.pointerId !== this._ringSeekId) return;
+    if (
+      event.pointerId != null &&
+      this._ringSeekId != null &&
+      event.pointerId !== this._ringSeekId
+    )
+      return;
     event.preventDefault();
     event.stopPropagation();
     this._ringSeeking = false;
@@ -2618,7 +2793,7 @@ class HaMusicCard extends LitElement {
     // 模板里 "%" 是静态文本，这里只写数字，否则会渲染成「62%%」。
     setLitText(
       this.renderRoot?.querySelector?.(".hm-vol-pct"),
-      String(Math.round(value * 100))
+      String(Math.round(value * 100)),
     );
   }
 
@@ -2630,7 +2805,7 @@ class HaMusicCard extends LitElement {
     event.target.style.setProperty("--pct", `${volume * 100}%`);
     setLitText(
       this.renderRoot?.querySelector?.(".hm-vol-pct"),
-      String(Math.round(volume * 100))
+      String(Math.round(volume * 100)),
     );
     if (this._volumeSettleTimer) clearInterval(this._volumeSettleTimer);
     this._volumeSettleTicks = 0;
@@ -2659,7 +2834,12 @@ class HaMusicCard extends LitElement {
     const info = this._volumeInfo(this._readMedia());
     if (info.domain === "media_player") {
       this._guard(
-        this._call("volume_set", { volume_level: volume }, "media_player", info.entityId)
+        this._call(
+          "volume_set",
+          { volume_level: volume },
+          "media_player",
+          info.entityId,
+        ),
       );
     } else {
       const state = this._hass?.states?.[info.entityId];
@@ -2670,8 +2850,8 @@ class HaMusicCard extends LitElement {
           "set_value",
           { value: Math.round(min + volume * (max - min)) },
           info.domain,
-          info.entityId
-        )
+          info.entityId,
+        ),
       );
     }
     this.requestUpdate();
@@ -2696,7 +2876,12 @@ class HaMusicCard extends LitElement {
     if (info.external) {
       if (info.domain === "media_player") {
         this._guard(
-          this._call("volume_mute", { is_volume_muted: next }, "media_player", info.entityId)
+          this._call(
+            "volume_mute",
+            { is_volume_muted: next },
+            "media_player",
+            info.entityId,
+          ),
         );
       } else {
         this._notify(translator(this._hass?.language)("volumeEntityMissing"));
@@ -2729,14 +2914,24 @@ class HaMusicCard extends LitElement {
     }, 1200);
     if (info.domain === "media_player") {
       this._guard(
-        this._call("volume_set", { volume_level: volume }, "media_player", info.entityId)
+        this._call(
+          "volume_set",
+          { volume_level: volume },
+          "media_player",
+          info.entityId,
+        ),
       );
     } else {
       const state = this._hass?.states?.[info.entityId];
       const max = Number(state?.attributes?.max ?? 100);
       const min = Number(state?.attributes?.min ?? 0);
       this._guard(
-        this._call("set_value", { value: Math.round(min + volume * (max - min)) }, info.domain, info.entityId)
+        this._call(
+          "set_value",
+          { value: Math.round(min + volume * (max - min)) },
+          info.domain,
+          info.entityId,
+        ),
       );
     }
   }
@@ -2791,7 +2986,9 @@ class HaMusicCard extends LitElement {
         client_id: this._webClientId,
       });
       this._webTicket = String(response?.ticket || "");
-      this._webTicketUrl = String(response?.url || "/api/ha_music_studio/sendspin");
+      this._webTicketUrl = String(
+        response?.url || "/api/ha_music_studio/sendspin",
+      );
       this._webTicketTtl = Number(response?.ttl) || 300;
       this._webTicketAt = Date.now();
       return {
@@ -2808,6 +3005,18 @@ class HaMusicCard extends LitElement {
     }
   }
 
+  _isOwnMaPlayer(player) {
+    const clientId = this._webClientId || this._webPlayer?.clientId || "";
+    if (
+      clientId &&
+      (player.player_id === clientId ||
+        String(player.player_id).endsWith(clientId))
+    ) {
+      return true;
+    }
+    return Boolean(this._webName && player.name === this._webName);
+  }
+
   _findWebPlayer(freshIds = null) {
     // 浏览器自己的 clientId 才是权威身份；_webPlayerId 可能仍是上一次会话
     // 或旧设备名对应的播放器，先匹配它会误选已离线的 Web 播放器。
@@ -2816,23 +3025,20 @@ class HaMusicCard extends LitElement {
       const own = this._maPlayers.find(
         (player) =>
           player.available !== false &&
-          (player.player_id === clientId || player.player_id.endsWith(clientId))
+          (player.player_id === clientId ||
+            player.player_id.endsWith(clientId)),
       );
       if (own) return own;
     }
     if (this._webPlayerId) {
       const exact = this._maPlayers.find(
         (player) =>
-          player.available !== false && player.player_id === this._webPlayerId
+          player.available !== false && player.player_id === this._webPlayerId,
       );
       if (exact) return exact;
     }
     const named = this._maPlayers.filter(
-      (player) =>
-        player.available !== false &&
-        ((clientId &&
-          (player.player_id === clientId || player.player_id.endsWith(clientId))) ||
-          (this._webName && player.name === this._webName))
+      (player) => player.available !== false && this._isOwnMaPlayer(player),
     );
     if (freshIds) {
       const fresh = named.find((player) => !freshIds.has(player.player_id));
@@ -2854,13 +3060,18 @@ class HaMusicCard extends LitElement {
     }
     let label = "";
     try {
-      const devices = await this._hass.callWS({ type: "config/device_registry/list" });
+      const devices = await this._hass.callWS({
+        type: "config/device_registry/list",
+      });
       const mobiles = (Array.isArray(devices) ? devices : []).filter((device) =>
         (device?.identifiers || []).some(
-          (ident) => Array.isArray(ident) && ident[0] === "mobile_app"
-        )
+          (ident) => Array.isArray(ident) && ident[0] === "mobile_app",
+        ),
       );
-      label = platform === "iOS" ? this._pickIosModel(mobiles) : this._pickAndroidModel(mobiles);
+      label =
+        platform === "iOS"
+          ? this._pickIosModel(mobiles)
+          : this._pickAndroidModel(mobiles);
     } catch (error) {
       // A non-admin session cannot read the registry; keep the plain platform name.
       return;
@@ -2912,7 +3123,8 @@ class HaMusicCard extends LitElement {
     for (const device of devices) {
       const model = String(device?.model || "").trim();
       if (!model) continue;
-      if (!/^(SM-|Pixel|Redmi|M[0-9]|HUAWEI|V2|CPH|KB|ONEPLUS)/i.test(model)) continue;
+      if (!/^(SM-|Pixel|Redmi|M[0-9]|HUAWEI|V2|CPH|KB|ONEPLUS)/i.test(model))
+        continue;
       models.add(model);
     }
     return models.size === 1 ? [...models][0] : "";
@@ -2926,10 +3138,14 @@ class HaMusicCard extends LitElement {
   _scheduleAutoWebPlayer() {
     if (this._config?.web_player_auto === false) return;
     if (this._isPreviewContext()) return;
-    if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+    if (
+      typeof document !== "undefined" &&
+      document.visibilityState === "hidden"
+    ) {
       return;
     }
-    if (this._webAutoScheduled || this._webBusy || this._webPlayer?.connected) return;
+    if (this._webAutoScheduled || this._webBusy || this._webPlayer?.connected)
+      return;
     if (this._webAutoOff()) return;
     // 同一页面可能放多张 ha-music 卡片；Web 播放器按浏览器身份只有一份，
     // 由第一张活着的卡负责连接，其它卡只读实体，避免互踢重连。
@@ -2939,14 +3155,17 @@ class HaMusicCard extends LitElement {
     this._webAutoOwner = this;
     this._webAutoScheduled = true;
     if (this._webAutoTimer) clearTimeout(this._webAutoTimer);
-    this._webAutoTimer = setTimeout(() => {
-      this._webAutoTimer = null;
-      if (!this._webAutoScheduled) return;
-      this._webAutoScheduled = false;
-      if (document.visibilityState === "hidden") return;
-      if (this._webPlayer?.connected) return;
-      this._connectWebPlayer({ auto: true });
-    }, this._webAutoTries === 0 ? 900 : 0);
+    this._webAutoTimer = setTimeout(
+      () => {
+        this._webAutoTimer = null;
+        if (!this._webAutoScheduled) return;
+        this._webAutoScheduled = false;
+        if (document.visibilityState === "hidden") return;
+        if (this._webPlayer?.connected) return;
+        this._connectWebPlayer({ auto: true });
+      },
+      this._webAutoTries === 0 ? 900 : 0,
+    );
   }
 
   /**
@@ -3101,7 +3320,9 @@ class HaMusicCard extends LitElement {
     this._webBusy = true;
     this._webAutoFailed = false;
     this._webRetryNotified = false;
-    const beforeIds = new Set(this._maPlayers.map((player) => player.player_id));
+    const beforeIds = new Set(
+      this._maPlayers.map((player) => player.player_id),
+    );
     this.requestUpdate();
     try {
       let info;
@@ -3115,7 +3336,8 @@ class HaMusicCard extends LitElement {
       } else {
         info = await this._ensureWebTicket();
       }
-      if (!info?.ticket) throw new Error(translator(this._hass?.language)("webPlayerFailed"));
+      if (!info?.ticket)
+        throw new Error(translator(this._hass?.language)("webPlayerFailed"));
       const scheme = window.location.protocol === "https:" ? "wss" : "ws";
       const url = `${scheme}://${window.location.host}${info.url}?ticket=${encodeURIComponent(info.ticket)}`;
       this._webTicket = "";
@@ -3156,7 +3378,8 @@ class HaMusicCard extends LitElement {
         clearTimeout(this._webAutoRetryTimer);
         this._webAutoRetryTimer = null;
       }
-      if (!auto) this._notify(translator(this._hass?.language)("webPlayerConnected"));
+      if (!auto)
+        this._notify(translator(this._hass?.language)("webPlayerConnected"));
       this._webBusy = false;
       this.requestUpdate();
       // 配对 + 曝光 + 找实体交给集成一次做完
@@ -3185,7 +3408,7 @@ class HaMusicCard extends LitElement {
         this._notify(
           `${translator(this._hass?.language)("webPlayerFailed")}: ${
             error?.message || String(error)
-          }`.slice(0, 180)
+          }`.slice(0, 180),
         );
       }
       this.requestUpdate();
@@ -3218,6 +3441,12 @@ class HaMusicCard extends LitElement {
       this._webExposeError = result?.errors?.length
         ? String(result.errors[0]).slice(0, 120)
         : "";
+      // 集成回传的 available 才是 MA 侧真实状态；player_offline 说明这次
+      // 会话在 MA 眼里已经断了（iOS 后台挂起、WSS 被掐都会这样）。
+      this._webSessionDead =
+        result?.available === false ||
+        (Array.isArray(result?.errors) &&
+          result.errors.includes("player_offline"));
       if (result?.player_id) this._webPlayerId = result.player_id;
       const entityId = result?.entity_id || "";
       if (entityId) {
@@ -3229,7 +3458,8 @@ class HaMusicCard extends LitElement {
       }
       return result;
     } catch (error) {
-      this._webExposeError = `register: ${error?.message || String(error)}`.slice(0, 120);
+      this._webExposeError =
+        `register: ${error?.message || String(error)}`.slice(0, 120);
       console.warn("HA Music: web player register failed", error);
       return null;
     }
@@ -3238,8 +3468,22 @@ class HaMusicCard extends LitElement {
   async _retryWebRegistration() {
     this._clearWebRegisterRetry();
     this._webExposeError = "";
+    // 会话在 MA 侧已经离线（iOS 后台挂起、WSS 被掐）：重发曝光永远换不来
+    // 实体，唯一出路是把 Sendspin 会话整个重建。
+    if (this._webSessionDead) {
+      this._webSessionDead = false;
+      await this._rebuildWebSession();
+      return;
+    }
     this.requestUpdate();
-    const registered = await this._exposeWebPlayer({ auto: true }).catch(() => null);
+    const registered = await this._exposeWebPlayer({ auto: true }).catch(
+      () => null,
+    );
+    if (!registered?.entity_id && this._webSessionDead) {
+      this._webSessionDead = false;
+      await this._rebuildWebSession();
+      return;
+    }
     if (!registered?.entity_id) {
       await this._waitForWebPlayer(new Set(), { auto: true }).catch(() => {});
     }
@@ -3279,10 +3523,28 @@ class HaMusicCard extends LitElement {
           return;
         }
       }
+      if (
+        !this._findWebPlayer() &&
+        this._maPlayers.some(
+          (candidate) =>
+            candidate.available === false && this._isOwnMaPlayer(candidate),
+        )
+      ) {
+        // 自己的会话在 MA 里已经是 unavailable：再等也不会变可用，直接判定
+        // 会话失效，交给重试入口去重建，别让用户对着「正在等待实体」干瞪眼。
+        this._webSessionDead = true;
+        this._webExposeError = "player_offline";
+        break;
+      }
       await new Promise((resolve) => setTimeout(resolve, 500));
     }
-    this._webPlayerId = this._webPlayerId || this._findWebPlayer()?.player_id || "";
-    if (!this._webEntity && this._webPlayer?.connected && !this._webRetryTimer) {
+    this._webPlayerId =
+      this._webPlayerId || this._findWebPlayer()?.player_id || "";
+    if (
+      !this._webEntity &&
+      this._webPlayer?.connected &&
+      !this._webRetryTimer
+    ) {
       // 会话已连上但一直拿不到实体：再配对/曝光一轮。Web 播放器是会话级的，
       // App WebView 里首次注册可能被后台挂起或配置保存打断，静默失败后不会自己恢复。
       this._scheduleWebRegisterRetry();
@@ -3301,8 +3563,14 @@ class HaMusicCard extends LitElement {
       if (!this._webPlayer?.connected || this._webEntity) return;
       this._webRegisterRound += 1;
       this._webExposeError = "";
-      const registered = await this._exposeWebPlayer({ auto: true }).catch(() => null);
-      if (!registered?.entity_id && this._webPlayer?.connected && !this._webEntity) {
+      const registered = await this._exposeWebPlayer({ auto: true }).catch(
+        () => null,
+      );
+      if (
+        !registered?.entity_id &&
+        this._webPlayer?.connected &&
+        !this._webEntity
+      ) {
         await this._waitForWebPlayer(new Set(), {
           auto: !this._playersOpen,
           round: this._webRegisterRound,
@@ -3323,7 +3591,8 @@ class HaMusicCard extends LitElement {
     if (!name) return;
     for (const [entityId, state] of Object.entries(this._hass?.states || {})) {
       if (!entityId.startsWith("media_player.")) continue;
-      if (String(state?.attributes?.friendly_name || "").trim() !== name) continue;
+      if (String(state?.attributes?.friendly_name || "").trim() !== name)
+        continue;
       this._localWebEntity = entityId;
       this.requestUpdate();
       return;
@@ -3334,7 +3603,12 @@ class HaMusicCard extends LitElement {
     if (!entityId) return false;
     const state = this._hass?.states?.[entityId];
     if (!state) return false;
-    if (state.state === "playing" || state.state === "paused" || state.state === "on") return true;
+    if (
+      state.state === "playing" ||
+      state.state === "paused" ||
+      state.state === "on"
+    )
+      return true;
     return Date.now() < (this._webEntityHoldUntil || 0);
   }
 
@@ -3368,7 +3642,8 @@ class HaMusicCard extends LitElement {
     const contentId = String(
       activeAttrs.media_content_id || webAttrs.media_content_id || "",
     );
-    const alreadyHere = entityId === activeEntity && webState?.state === "playing";
+    const alreadyHere =
+      entityId === activeEntity && webState?.state === "playing";
     let started = alreadyHere;
     // Web 已经是当前播放器但处于暂停：这个点击就是恢复播放。
     if (!started && entityId === activeEntity && webState?.state === "paused") {
@@ -3420,6 +3695,7 @@ class HaMusicCard extends LitElement {
     this._stopWebHealthWatch();
     this._clearWebRegisterRetry();
     this._webExposeError = "";
+    this._webSessionDead = false;
     const webEntity = this._webEntity || this._localWebEntity;
     this._webPlayer?.disconnect();
     this._webPlayer = null;
@@ -3432,7 +3708,11 @@ class HaMusicCard extends LitElement {
     this._webAutoFailed = false;
     // 主动断开时立即把本机 Web 实体移出卡片，不等状态轮询。
     if (webEntity) this._syncLocalWebEntity("", webEntity);
-    if (webEntity && this._activeEntity === webEntity && this._webReturnEntity) {
+    if (
+      webEntity &&
+      this._activeEntity === webEntity &&
+      this._webReturnEntity
+    ) {
       this._switchEntity(this._webReturnEntity, true);
       this._webReturnEntity = "";
     }
@@ -3450,10 +3730,13 @@ class HaMusicCard extends LitElement {
     if (format?.codec) {
       const rate = Number(format.sample_rate) || 0;
       const khz = rate ? `${(rate / 1000).toFixed(1)}kHz` : "";
-      parts.push([String(format.codec).toUpperCase(), khz].filter(Boolean).join(" "));
+      parts.push(
+        [String(format.codec).toUpperCase(), khz].filter(Boolean).join(" "),
+      );
     }
     if (player?.playerState === "error") parts.push(t("webSyncError"));
-    if (this._webDelayMs > 0) parts.push(`${t("webPlayerDelay")} ${this._webDelayMs}ms`);
+    if (this._webDelayMs > 0)
+      parts.push(`${t("webPlayerDelay")} ${this._webDelayMs}ms`);
     return parts.length ? ` · ${parts.join(" · ")}` : "";
   }
 
@@ -3480,9 +3763,15 @@ class HaMusicCard extends LitElement {
 
   _renderWebPlayerRow(t) {
     const connected = Boolean(this._webPlayer?.connected);
-    const current = Boolean(this._webEntity && this._activeEntity === this._webEntity);
-    const canPlay = connected && Boolean(this._entityForMaPlayer(this._findWebPlayer()));
-    return html`<div class="hm-player-row hm-web-player-row" data-current=${current ? "true" : "false"}>
+    const current = Boolean(
+      this._webEntity && this._activeEntity === this._webEntity,
+    );
+    const canPlay =
+      connected && Boolean(this._entityForMaPlayer(this._findWebPlayer()));
+    return html`<div
+      class="hm-player-row hm-web-player-row"
+      data-current=${current ? "true" : "false"}
+    >
       <div class="hm-player-main">
         <span class="hm-web-icon">${icon("speaker", 16)}</span>
         <div class="hm-player-text">
@@ -3491,62 +3780,73 @@ class HaMusicCard extends LitElement {
             <span class="hm-web-badge">${t("webPlayer")}</span>
           </span>
           <span class="hm-player-sub">
-            ${connected
-              ? canPlay
-                ? `${t("webPlayerConnected")}${this._webQualitySuffix(t)}`
-                : this._webExposeError
-                  ? t("webPlayerExposeFailed")
-                  : t("webPlayerWaitEntity")
-              : this._webBusy
-                ? t("webPlayerConnecting")
-                : this._webAutoFailed
-                  ? t("webPlayerAutoFailed")
-                  : this._webAutoTries > 0
-                    ? `${t("webPlayerRetrying")} ${Math.min(this._webAutoTries, 4)}/${4}`
-                    : t("webPlayerHint")}
+            ${
+              connected
+                ? canPlay
+                  ? `${t("webPlayerConnected")}${this._webQualitySuffix(t)}`
+                  : this._webSessionDead
+                    ? t("webPlayerOffline")
+                    : this._webExposeError
+                      ? t("webPlayerExposeFailed")
+                      : t("webPlayerWaitEntity")
+                : this._webBusy
+                  ? t("webPlayerConnecting")
+                  : this._webAutoFailed
+                    ? t("webPlayerAutoFailed")
+                    : this._webAutoTries > 0
+                      ? `${t("webPlayerRetrying")} ${Math.min(this._webAutoTries, 4)}/${4}`
+                      : t("webPlayerHint")
+            }
           </span>
         </div>
       </div>
       <div class="hm-player-actions">
-        ${connected
-          ? html`${canPlay
-                ? html`<button
-                    class="hm-player-btn"
-                    data-on=${current ? "true" : "false"}
-                    @click=${() => this._playOnWebPlayer()}
-                  >
-                    ${t("webPlayerPlayHere")}
-                  </button>`
-                : html`<button
-                    class="hm-player-btn"
-                    @click=${() => this._retryWebRegistration()}
-                  >
-                    ${t("webPlayerRetry")}
-                  </button>`}${this._webPlayer?.player?.playerState === "error"
-                ? html`<button
-                    class="hm-player-btn"
-                    data-role="web-rebuild"
-                    @click=${() => this._rebuildWebSession()}
-                  >
-                    ${t("webPlayerReconnect")}
-                  </button>`
-                : ""}
-              <button
+        ${
+          connected
+            ? html`${
+                  canPlay
+                    ? html`<button
+                        class="hm-player-btn"
+                        data-on=${current ? "true" : "false"}
+                        @click=${() => this._playOnWebPlayer()}
+                      >
+                        ${t("webPlayerPlayHere")}
+                      </button>`
+                    : html`<button
+                        class="hm-player-btn"
+                        @click=${() => this._retryWebRegistration()}
+                      >
+                        ${t("webPlayerRetry")}
+                      </button>`
+                }${
+                  this._webPlayer?.player?.playerState === "error" ||
+                  this._webSessionDead
+                    ? html`<button
+                        class="hm-player-btn"
+                        data-role="web-rebuild"
+                        @click=${() => this._rebuildWebSession()}
+                      >
+                        ${t("webPlayerReconnect")}
+                      </button>`
+                    : ""
+                }
+                <button
+                  class="hm-player-btn"
+                  data-role="web-disconnect"
+                  @click=${() => this._disconnectWebPlayer()}
+                >
+                  ${t("webPlayerDisconnect")}
+                </button>`
+            : html`<button
                 class="hm-player-btn"
-                data-role="web-disconnect"
-                @click=${() => this._disconnectWebPlayer()}
+                data-role="web-connect"
+                data-disabled=${this._webBusy ? "true" : "false"}
+                ?disabled=${this._webBusy}
+                @click=${() => this._connectWebPlayer()}
               >
-                ${t("webPlayerDisconnect")}
+                ${this._webAutoFailed ? t("webPlayerRetry") : t("webPlayerConnect")}
               </button>`
-          : html`<button
-              class="hm-player-btn"
-              data-role="web-connect"
-              data-disabled=${this._webBusy ? "true" : "false"}
-              ?disabled=${this._webBusy}
-              @click=${() => this._connectWebPlayer()}
-            >
-              ${this._webAutoFailed ? t("webPlayerRetry") : t("webPlayerConnect")}
-            </button>`}
+        }
       </div>
     </div>`;
   }
@@ -3558,7 +3858,9 @@ class HaMusicCard extends LitElement {
         type: "ha_music_studio/player_group",
         action: "players",
       });
-      this._maPlayers = Array.isArray(response?.players) ? response.players : [];
+      this._maPlayers = Array.isArray(response?.players)
+        ? response.players
+        : [];
     } catch (error) {
       this._notify(error?.message || String(error));
       this._maPlayers = [];
@@ -3577,7 +3879,8 @@ class HaMusicCard extends LitElement {
 
   _isLocalWebEntity(entityId) {
     if (!entityId) return false;
-    if (entityId === this._localWebEntity || entityId === this._webEntity) return true;
+    if (entityId === this._localWebEntity || entityId === this._webEntity)
+      return true;
     const state = this._hass?.states?.[entityId];
     if (!state) return false;
     const friendly = String(state.attributes?.friendly_name || "").trim();
@@ -3586,7 +3889,11 @@ class HaMusicCard extends LitElement {
 
   _localWebStateAvailable(entityId) {
     const state = this._hass?.states?.[entityId];
-    return Boolean(state) && state.state !== "unavailable" && state.state !== "unknown";
+    return (
+      Boolean(state) &&
+      state.state !== "unavailable" &&
+      state.state !== "unknown"
+    );
   }
 
   _currentLocalWebEntity() {
@@ -3606,7 +3913,8 @@ class HaMusicCard extends LitElement {
       if (!entityId.startsWith("media_player.")) continue;
       if (state.state === "unavailable" || state.state === "unknown") continue;
       if (!this._webEntityInUse(entityId)) continue;
-      if (String(state.attributes?.friendly_name || "").trim() === name) return entityId;
+      if (String(state.attributes?.friendly_name || "").trim() === name)
+        return entityId;
     }
     return "";
   }
@@ -3621,7 +3929,9 @@ class HaMusicCard extends LitElement {
     if (!this._hass?.callWS || this._isPreviewContext()) return;
     const current = this._entities();
     if (!current.length) return;
-    const target = removeEntity ? "" : preferredTarget || this._currentLocalWebEntity();
+    const target = removeEntity
+      ? ""
+      : preferredTarget || this._currentLocalWebEntity();
     if (target) this._localWebEntity = target;
     const webIds = current.filter((id) => this._isLocalWebEntity(id));
     let next = null;
@@ -3639,9 +3949,17 @@ class HaMusicCard extends LitElement {
       if (!next.length) return;
     }
     if (!next || !next.length) return;
-    if (next.length === current.length && next.every((id, index) => id === current[index])) return;
+    if (
+      next.length === current.length &&
+      next.every((id, index) => id === current[index])
+    )
+      return;
     const key = next.join("|");
-    if (key === this._localWebSyncKey && Date.now() - this._localWebSyncAt < 8000) return;
+    if (
+      key === this._localWebSyncKey &&
+      Date.now() - this._localWebSyncAt < 8000
+    )
+      return;
     this._localWebSyncBusy = true;
     const previous = { ...(this._config || {}) };
     // 先乐观更新 UI，Lovelace 保存失败时再回滚，避免要刷新页面才看到 Web 胶囊。
@@ -3677,35 +3995,42 @@ class HaMusicCard extends LitElement {
         const inCard = Boolean(entityId) && this._entities().includes(entityId);
         const st = entityId ? this._hass?.states?.[entityId]?.state : "";
         const dead =
-          !entityId || st === "unavailable" || st === "unknown" || player?.available === false;
+          !entityId ||
+          st === "unavailable" ||
+          st === "unknown" ||
+          player?.available === false;
         if (!leader && !inCard && dead) return false;
         return !isWeb || (player.available && !isCurrentWeb);
       })
       .sort((a, b) => {
-      const la = a.player_id === leaderId ? 1 : 0;
-      const lb = b.player_id === leaderId ? 1 : 0;
-      if (la !== lb) return lb - la;
-      const aa = a.available ? 1 : 0;
-      const ab = b.available ? 1 : 0;
-      return ab - aa;
-    });
+        const la = a.player_id === leaderId ? 1 : 0;
+        const lb = b.player_id === leaderId ? 1 : 0;
+        if (la !== lb) return lb - la;
+        const aa = a.available ? 1 : 0;
+        const ab = b.available ? 1 : 0;
+        return ab - aa;
+      });
   }
 
   _currentMaPlayer() {
     const queueId = this._studioQueue();
     const direct =
       this._maPlayers.find(
-        (player) => player.active_source === queueId || player.active_queue === queueId
+        (player) =>
+          player.active_source === queueId || player.active_queue === queueId,
       ) ||
       this._maPlayers.find(
-        (player) => player.player_id === this._state()?.attributes?.ma_player_id
+        (player) =>
+          player.player_id === this._state()?.attributes?.ma_player_id,
       ) ||
       null;
     if (!direct) return null;
     // 成员机通过 synced_to / active_group 指向组 leader，分组操作必须落在 leader 上。
     const groupId = direct.active_group || direct.synced_to;
     if (groupId) {
-      const leader = this._maPlayers.find((player) => player.player_id === groupId);
+      const leader = this._maPlayers.find(
+        (player) => player.player_id === groupId,
+      );
       if (leader) return leader;
     }
     return direct;
@@ -3716,7 +4041,8 @@ class HaMusicCard extends LitElement {
     const queueId = player?.active_source || player?.active_queue || "";
     for (const [entityId, state] of Object.entries(states)) {
       if (!entityId.startsWith("media_player.")) continue;
-      if (queueId && state?.attributes?.active_queue === queueId) return entityId;
+      if (queueId && state?.attributes?.active_queue === queueId)
+        return entityId;
     }
     const name = String(player?.name || "").toLowerCase();
     if (!name) return "";
@@ -3798,7 +4124,9 @@ class HaMusicCard extends LitElement {
       ? (current.group_members || []).filter((id) => id !== player.player_id)
       : [...(current.group_members || []), player.player_id];
     this._maPlayers = this._maPlayers.map((entry) =>
-      entry.player_id === current.player_id ? { ...entry, group_members: nextMembers } : entry
+      entry.player_id === current.player_id
+        ? { ...entry, group_members: nextMembers }
+        : entry,
     );
     this._playersBusy = true;
     this.requestUpdate();
@@ -3815,8 +4143,14 @@ class HaMusicCard extends LitElement {
       for (let attempt = 0; attempt < 6; attempt += 1) {
         await new Promise((resolve) => setTimeout(resolve, 450));
         await this._loadPlayers();
-        const leader = this._maPlayers.find((entry) => entry.player_id === current.player_id);
-        if (Boolean((leader?.group_members || []).includes(player.player_id)) === expected) break;
+        const leader = this._maPlayers.find(
+          (entry) => entry.player_id === current.player_id,
+        );
+        if (
+          Boolean((leader?.group_members || []).includes(player.player_id)) ===
+          expected
+        )
+          break;
       }
     } catch (error) {
       this._notify(error?.message || String(error));
@@ -3875,7 +4209,9 @@ class HaMusicCard extends LitElement {
     if (this._waveformKey === key) return;
     this._waveformKey = key;
     try {
-      const response = await this._queueCommand("waveform", { queue_id: queueId });
+      const response = await this._queueCommand("waveform", {
+        queue_id: queueId,
+      });
       const bins = response?.result?.bins;
       if (this._studioQueueKey !== key) return;
       this._waveform = Array.isArray(bins) && bins.length ? bins : null;
@@ -3963,7 +4299,11 @@ class HaMusicCard extends LitElement {
   _onWaveformClick(event) {
     if (!this._canSeekNow()) return;
     const rect = event.currentTarget.getBoundingClientRect();
-    const ratio = clamp((event.clientX - rect.left) / Math.max(rect.width, 1), 0, 1);
+    const ratio = clamp(
+      (event.clientX - rect.left) / Math.max(rect.width, 1),
+      0,
+      1,
+    );
     const media = this._readMedia();
     if (!media.duration) return;
     this._commitSeekValue(media.duration * ratio);
@@ -4016,7 +4356,7 @@ class HaMusicCard extends LitElement {
       this._call("play_media", {
         media_content_id: item.contentId,
         media_content_type: item.contentType || "music",
-      })
+      }),
     );
   }
 
@@ -4032,7 +4372,7 @@ class HaMusicCard extends LitElement {
       hass,
       list,
       this._eid(),
-      this._autoPrevStates
+      this._autoPrevStates,
     );
     this._autoPrevStates = snapshot;
     if (!target) return;
@@ -4099,7 +4439,9 @@ class HaMusicCard extends LitElement {
     this._chipDragEndAt = 0;
     press.chip.dataset.drag = "true";
     strip.classList.add("hm-dragging");
-    this.renderRoot.querySelector(".hm-entities-wrap")?.classList.add("hm-dragging");
+    this.renderRoot
+      .querySelector(".hm-entities-wrap")
+      ?.classList.add("hm-dragging");
     try {
       press.chip.setPointerCapture(press.pointerId);
     } catch {
@@ -4143,14 +4485,14 @@ class HaMusicCard extends LitElement {
     }
     this._applyChipDragTransform();
     const others = Array.from(
-      strip?.querySelectorAll?.(".hm-entity-chip") || []
+      strip?.querySelectorAll?.(".hm-entity-chip") || [],
     ).filter((el) => el !== drag.chip);
     const target = dropIndexFromRects(
       others.map((el) => {
         const rect = el.getBoundingClientRect();
         return { left: rect.left, width: rect.width };
       }),
-      event.clientX
+      event.clientX,
     );
     if (target !== drag.index) this._reorderChipDrag(drag, target);
   }
@@ -4173,12 +4515,16 @@ class HaMusicCard extends LitElement {
     if (!strip) return;
     const chips = Array.from(strip.querySelectorAll(".hm-entity-chip"));
     const before = new Map(
-      chips.map((el) => [el, el.getBoundingClientRect().left])
+      chips.map((el) => [el, el.getBoundingClientRect().left]),
     );
     // 不改 DOM 顺序，只用 flex order 做实时预览：Lit 仍按配置顺序持有节点，
     // 松手写回配置后再由 Lit 自己重排，避免手动 insertBefore 打乱它的节点账本。
     const rest = drag.order.filter((id) => id !== drag.entityId);
-    const preview = [...rest.slice(0, target), drag.entityId, ...rest.slice(target)];
+    const preview = [
+      ...rest.slice(0, target),
+      drag.entityId,
+      ...rest.slice(target),
+    ];
     drag.index = target;
     drag.preview = preview;
     for (const el of chips) {
@@ -4229,7 +4575,9 @@ class HaMusicCard extends LitElement {
     const chip = drag.chip;
     const strip = chip.parentElement;
     strip?.classList.remove("hm-dragging");
-    this.renderRoot?.querySelector?.(".hm-entities-wrap")?.classList.remove("hm-dragging");
+    this.renderRoot
+      ?.querySelector?.(".hm-entities-wrap")
+      ?.classList.remove("hm-dragging");
     delete chip.dataset.drag;
     // 松手后磁吸回位：胶囊带着 0.26s 的缓动滑入当前槽位。
     chip.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)";
@@ -4251,7 +4599,9 @@ class HaMusicCard extends LitElement {
     if (!ordered.length) return;
     if (ordered.every((id, index) => id === drag.order[index])) {
       // 没换位置：把预览用的 order 样式恢复成自然顺序。
-      for (const el of Array.from(strip?.querySelectorAll?.(".hm-entity-chip") || [])) {
+      for (const el of Array.from(
+        strip?.querySelectorAll?.(".hm-entity-chip") || [],
+      )) {
         el.style.order = "";
       }
       return;
@@ -4280,13 +4630,17 @@ class HaMusicCard extends LitElement {
     const target = this._chipOrderStyles;
     if (!target || this._chipDrag || this._chipOrderCommitPending) return;
     const strip = this.renderRoot?.querySelector?.(".hm-entities");
-    const chips = Array.from(strip?.querySelectorAll?.(".hm-entity-chip") || []);
+    const chips = Array.from(
+      strip?.querySelectorAll?.(".hm-entity-chip") || [],
+    );
     if (!chips.length) {
       this._chipOrderStyles = null;
       return;
     }
     const ids = this._entities();
-    const applied = ids.length === target.length && ids.every((id, index) => id === target[index]);
+    const applied =
+      ids.length === target.length &&
+      ids.every((id, index) => id === target[index]);
     for (const el of chips) {
       if (applied) {
         el.style.order = "";
@@ -4347,7 +4701,8 @@ class HaMusicCard extends LitElement {
   _maEnabled() {
     const value = this._config?.music_assistant;
     if (value === false) return false;
-    if (value === true || (typeof value === "string" && value.trim())) return true;
+    if (value === true || (typeof value === "string" && value.trim()))
+      return true;
     if (this._hass?.services?.music_assistant?.play_media) return true;
     const hasMassAttr = this._entities().some((id) => {
       const attrs = this._hass?.states?.[id]?.attributes || {};
@@ -4415,7 +4770,7 @@ class HaMusicCard extends LitElement {
     try {
       window.history.pushState(null, "", path);
       window.dispatchEvent(
-        new Event("location-changed", { bubbles: true, composed: true })
+        new Event("location-changed", { bubbles: true, composed: true }),
       );
     } catch (error) {
       window.location.href = path;
@@ -4425,7 +4780,9 @@ class HaMusicCard extends LitElement {
   _onCardClick(event) {
     const path = event.composedPath?.() || [];
     if (this._sfxOpen) {
-      const insideSfx = path.some((node) => node?.classList?.contains?.("hm-sfx-menu"));
+      const insideSfx = path.some((node) =>
+        node?.classList?.contains?.("hm-sfx-menu"),
+      );
       const onSfxButton = path.some((node) => node?.dataset?.role === "sfx");
       if (!insideSfx && !onSfxButton) {
         this._sfxOpen = false;
@@ -4433,8 +4790,12 @@ class HaMusicCard extends LitElement {
       }
     }
     if (this._themeOpen) {
-      const insideTheme = path.some((node) => node?.classList?.contains?.("hm-theme-menu"));
-      const onThemeButton = path.some((node) => node?.dataset?.role === "theme");
+      const insideTheme = path.some((node) =>
+        node?.classList?.contains?.("hm-theme-menu"),
+      );
+      const onThemeButton = path.some(
+        (node) => node?.dataset?.role === "theme",
+      );
       if (!insideTheme && !onThemeButton) {
         this._themeOpen = false;
         this.requestUpdate();
@@ -4444,7 +4805,7 @@ class HaMusicCard extends LitElement {
     const insideMenu = path.some(
       (node) =>
         node?.classList?.contains?.("hm-menu") ||
-        node?.classList?.contains?.("hm-chip")
+        node?.classList?.contains?.("hm-chip"),
     );
     if (!insideMenu) {
       this._menu = null;
@@ -4475,7 +4836,7 @@ class HaMusicCard extends LitElement {
     const top = active.offsetTop - body.offsetTop;
     body.scrollTop = Math.max(
       0,
-      top - body.clientHeight / 2 + active.offsetHeight / 2
+      top - body.clientHeight / 2 + active.offsetHeight / 2,
     );
   }
 
@@ -4513,11 +4874,17 @@ class HaMusicCard extends LitElement {
     // 第三条兜底：直接用前端会话的访问令牌走 REST（`?return_response` 与 WS 等价）
     const token = hass?.auth?.data?.access_token;
     if (token && typeof fetch === "function") {
-      const res = await fetch(`/api/services/${domain}/${service}?return_response`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify(data || {}),
-      });
+      const res = await fetch(
+        `/api/services/${domain}/${service}?return_response`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(data || {}),
+        },
+      );
       if (!res.ok) throw new Error(`REST ${res.status}`);
       const json = await res.json();
       return json?.response ?? json ?? null;
@@ -4537,7 +4904,11 @@ class HaMusicCard extends LitElement {
     const sameTrack = Boolean(key) && key === this._audioSpecKey;
     // 同一首且规格（含比特完美判定）都拿到了就不再查；没拿到（首次请求失败/WS 还没就绪）
     // 要继续重试，否则卡片会一直停在「没有规格」或「缺标识」的状态，直到换歌才恢复。
-    if (sameTrack && this._audioSpec && typeof this._audioSpec.bitPerfect === "boolean") {
+    if (
+      sameTrack &&
+      this._audioSpec &&
+      typeof this._audioSpec.bitPerfect === "boolean"
+    ) {
       return;
     }
     const now = Date.now();
@@ -4573,9 +4944,13 @@ class HaMusicCard extends LitElement {
         this.requestUpdate();
         return;
       }
-      const response = await this._serviceResponse("music_assistant", "get_queue", {
-        entity_id: entityId,
-      });
+      const response = await this._serviceResponse(
+        "music_assistant",
+        "get_queue",
+        {
+          entity_id: entityId,
+        },
+      );
       const queue = this._pickQueueResponse(response);
       const current = queue?.current_item || null;
       // MA 的 stream_details 挂在 current_item 上（与 media_item 平级），
@@ -4638,7 +5013,7 @@ class HaMusicCard extends LitElement {
         parts.push(
           spec.bitRate >= 1000
             ? `${(spec.bitRate / 1000).toFixed(1)} Mb/s`
-            : `${Math.round(spec.bitRate)} kb/s`
+            : `${Math.round(spec.bitRate)} kb/s`,
         );
       }
     }
@@ -4648,7 +5023,9 @@ class HaMusicCard extends LitElement {
   // MA 的 content_type 是容器/编码标识，直接大写会显示成 MPEG，
   // 而 MA 自己界面把 mpeg 标成 MP3，这里按常见取值映射成更准确的名字。
   _codecLabel(codec) {
-    const raw = String(codec || "").trim().toLowerCase();
+    const raw = String(codec || "")
+      .trim()
+      .toLowerCase();
     const map = {
       mpeg: "MP3",
       mp3: "MP3",
@@ -4702,7 +5079,7 @@ class HaMusicCard extends LitElement {
           type: "ha_music_studio/subscribe_queue",
           entity_id: this._eid(),
           queue_id: queueId,
-        }
+        },
       );
     } catch (error) {
       this._teardownQueueSubscription();
@@ -4771,7 +5148,7 @@ class HaMusicCard extends LitElement {
     let items = readMassQueueItems(
       event.items || [],
       event.current_item_id || "",
-      attrs.media_content_id || ""
+      attrs.media_content_id || "",
     );
     if (offset > 0) {
       items = items.map((entry, i) => ({ ...entry, index: offset + i }));
@@ -4781,7 +5158,9 @@ class HaMusicCard extends LitElement {
     const fullQueue = !event.windowed && items.length > 0;
     const title = [t("queue")];
     if (total > 0) {
-      title.push(`${Number.isFinite(index) && index >= 0 ? index + 1 : "?"}/${total}`);
+      title.push(
+        `${Number.isFinite(index) && index >= 0 ? index + 1 : "?"}/${total}`,
+      );
     }
     let note = !fullQueue && items.length ? t("queueLimited") : "";
     if (event.windowed && items.length) {
@@ -4804,7 +5183,8 @@ class HaMusicCard extends LitElement {
   async _loadQueue(token) {
     const queueId =
       this._queueQueueId || this._state()?.attributes?.active_queue || "";
-    if (!queueId) throw new Error(translator(this._hass?.language)("queueEmpty"));
+    if (!queueId)
+      throw new Error(translator(this._hass?.language)("queueEmpty"));
     let event = null;
     try {
       event = await this._subscribeQueue(queueId);
@@ -4846,7 +5226,8 @@ class HaMusicCard extends LitElement {
       fullQueue: items.length > 0,
     };
     this.requestUpdate();
-    if (items.length) this.updateComplete.then(() => this._scrollQueueToActive());
+    if (items.length)
+      this.updateComplete.then(() => this._scrollQueueToActive());
     if (!maPlayer) return;
     this._loadQueue(token).catch((error) => {
       if (token !== this._queueLoadToken) return;
@@ -4910,7 +5291,12 @@ class HaMusicCard extends LitElement {
     const entityId = this._playlistEntityId() || this._eid();
     if (!connection?.sendMessagePromise || !entityId) {
       if (this._drawer.mode !== "playlists") return;
-      this._drawer = { ...this._drawer, loading: false, items: [], error: t("browseFailed") };
+      this._drawer = {
+        ...this._drawer,
+        loading: false,
+        items: [],
+        error: t("browseFailed"),
+      };
       this.requestUpdate();
       return;
     }
@@ -4962,9 +5348,7 @@ class HaMusicCard extends LitElement {
       this._notify(`${t("playingPlaylist")} · ${item.title || ""}`);
       this._closeDrawer();
     };
-    const useMA = Boolean(
-      this._hass?.services?.music_assistant?.play_media
-    );
+    const useMA = Boolean(this._hass?.services?.music_assistant?.play_media);
     const describe = (err) => {
       const raw = err?.message || String(err);
       if (/nothing to play here/i.test(raw)) return t("playlistEmpty");
@@ -4989,7 +5373,9 @@ class HaMusicCard extends LitElement {
           return;
         }
         // 目标实体不属于 MA（例如切到了普通播放器）才回退标准服务
-        if (!/match|target|not a valid|does not support|unsupported/i.test(raw)) {
+        if (
+          !/match|target|not a valid|does not support|unsupported/i.test(raw)
+        ) {
           this._notify(describe(err));
           return;
         }
@@ -5014,7 +5400,7 @@ class HaMusicCard extends LitElement {
     this._drawer = {
       ...this._drawer,
       items: this._drawer.items.map((entry) =>
-        entry.contentId === item.contentId ? { ...entry, empty: true } : entry
+        entry.contentId === item.contentId ? { ...entry, empty: true } : entry,
       ),
     };
     this.requestUpdate();
@@ -5166,7 +5552,7 @@ class HaMusicCard extends LitElement {
       this._boxReflows = 0;
     }
     const card = this.renderRoot?.querySelector?.(".hm-card");
-    if (!card) return;    // 缩略预览：清掉任何残留的背景大图，避免整张封面被解码后常驻内存。
+    if (!card) return; // 缩略预览：清掉任何残留的背景大图，避免整张封面被解码后常驻内存。
     if (this._thumbMode()) {
       card.querySelectorAll(".hm-bg-art").forEach((layer) => {
         if (layer.style.backgroundImage) layer.style.backgroundImage = "";
@@ -5181,7 +5567,9 @@ class HaMusicCard extends LitElement {
         this._crossFadeArt(card, this._artUrl);
       }
     });
-    this._safeEffect("cover-art", () => this._applyCoverArt(this._coverUrlFor()));
+    this._safeEffect("cover-art", () =>
+      this._applyCoverArt(this._coverUrlFor()),
+    );
     this._safeEffect("range", () => this._syncRangeValues());
     this._safeEffect("entities-nav", () => this._syncEntitiesNav());
     this._safeEffect("entities-order", () => this._syncChipOrderStyles());
@@ -5218,7 +5606,9 @@ class HaMusicCard extends LitElement {
   }
 
   _syncCoverSpinEffect() {
-    const img = this.renderRoot?.querySelector?.('.hm-cover .hm-cover-img[data-state="under"]');
+    const img = this.renderRoot?.querySelector?.(
+      '.hm-cover .hm-cover-img[data-state="under"]',
+    );
     if (!img) return;
     syncCoverSpin(img, this._state()?.state === "playing");
   }
@@ -5241,7 +5631,9 @@ class HaMusicCard extends LitElement {
     if (!this._panel) {
       this.style.removeProperty("--hm-panel-cover");
       this.style.removeProperty("--hm-panel-height");
-      this.renderRoot?.querySelector?.(".hm-main")?.style.removeProperty("flex");
+      this.renderRoot
+        ?.querySelector?.(".hm-main")
+        ?.style.removeProperty("flex");
       this._panelHeight = 0;
       this.renderRoot
         ?.querySelector?.(".hm-card")
@@ -5251,14 +5643,14 @@ class HaMusicCard extends LitElement {
     const card = this.renderRoot?.querySelector?.(".hm-card");
     if (!card) return;
     const viewportH = Math.round(
-      window.visualViewport?.height || window.innerHeight || 0
+      window.visualViewport?.height || window.innerHeight || 0,
     );
     if (viewportH < 240) return;
     // 让卡片贴合当前视口底部，解决面板父容器高度未约束导致的下滑。
     const rect = card.getBoundingClientRect();
     const available = Math.max(
       240,
-      Math.min(viewportH, Math.floor(viewportH - Math.max(0, rect.top)))
+      Math.min(viewportH, Math.floor(viewportH - Math.max(0, rect.top))),
     );
     if (available !== this._panelHeight) {
       this._panelHeight = available;
@@ -5289,13 +5681,19 @@ class HaMusicCard extends LitElement {
     // 窄屏/竖屏面板：用显式类接管封面与信息区高度分配，避免依赖容器查询。
     card.classList.toggle("hm-narrow-panel", stack && !shortLandscape);
     // 手机/窄屏：信息区不再按 48% 上限收缩，改成整行宽度并水平居中。
-    card.classList.toggle("hm-panel-compact", stack && !shortLandscape && mainW < 560);
+    card.classList.toggle(
+      "hm-panel-compact",
+      stack && !shortLandscape && mainW < 560,
+    );
     // 矮屏竖排（如 375×667）：高度不足以同时放下封面、标题、歌手、规格，
     // 隐藏次要信息（标签、当前歌词行），保证主信息完整可见。
-    card.classList.toggle("hm-panel-tight", stack && !shortLandscape && cardH < 760);
+    card.classList.toggle(
+      "hm-panel-tight",
+      stack && !shortLandscape && cardH < 760,
+    );
     let size;
     if (shortLandscape) {
-      size = Math.max(120, Math.min(mainH - 96, mainW * 0.30, 460));
+      size = Math.max(120, Math.min(mainH - 96, mainW * 0.3, 460));
     } else if (stack) {
       // 窄屏/竖屏：封面在上、信息在下。面板视图要铺满区域，封面按整卡高度放大，
       // 但必须给下面的标题/标签留出空间，否则标题会被频谱盖住。
@@ -5306,7 +5704,13 @@ class HaMusicCard extends LitElement {
       const infoBudget = narrow ? 120 : 96;
       size = Math.max(
         120,
-        Math.min(mainW * widthRatio, heightBudget, mainH * 0.62, 620, mainH - infoBudget),
+        Math.min(
+          mainW * widthRatio,
+          heightBudget,
+          mainH * 0.62,
+          620,
+          mainH - infoBudget,
+        ),
       );
     } else {
       // 宽屏：面板视图里封面跟着主区高度走，只留给外圈音柱一点余量；
@@ -5338,7 +5742,10 @@ class HaMusicCard extends LitElement {
         info.style.minHeight = "0";
       }
     } else if (wrap) {
-      this.style.setProperty("--hm-cover-size", `${this._coverPx(this._layoutKey())}px`);
+      this.style.setProperty(
+        "--hm-cover-size",
+        `${this._coverPx(this._layoutKey())}px`,
+      );
       this.style.removeProperty("--hm-ring-pad");
       wrap.style.removeProperty("height");
       if (info) {
@@ -5417,7 +5824,9 @@ class HaMusicCard extends LitElement {
     if (panel === this._panel) return;
     this._panel = panel;
     this.setAttribute("data-panel", String(panel));
-    this.renderRoot?.querySelector?.(".hm-card")?.setAttribute("data-panel", String(panel));
+    this.renderRoot
+      ?.querySelector?.(".hm-card")
+      ?.setAttribute("data-panel", String(panel));
   }
 
   /**
@@ -5428,10 +5837,10 @@ class HaMusicCard extends LitElement {
     const height = this._height || 0;
     return Boolean(
       !this._panel &&
-        !this._thumbMode() &&
-        this._layoutKey() === "full" &&
-        height > 0 &&
-        height < 400
+      !this._thumbMode() &&
+      this._layoutKey() === "full" &&
+      height > 0 &&
+      height < 400,
     );
   }
 
@@ -5440,22 +5849,22 @@ class HaMusicCard extends LitElement {
     const width = this._width || 0;
     const on = Boolean(
       !this._panel &&
-        !this._thumbMode() &&
-        this._layoutKey() === "full" &&
-        height > 0 &&
-        height < 400 &&
-        width > 0
+      !this._thumbMode() &&
+      this._layoutKey() === "full" &&
+      height > 0 &&
+      height < 400 &&
+      width > 0,
     );
     const tight = on && height < 300;
     // 竖排居中构图（381~620px）但卡片不高时，先收紧间距、收起胶囊。
     const stackShort = Boolean(
       !this._panel &&
-        !this._thumbMode() &&
-        this._layoutKey() === "full" &&
-        width > 0 &&
-        width <= 700 &&
-        height > 0 &&
-        height < 500
+      !this._thumbMode() &&
+      this._layoutKey() === "full" &&
+      width > 0 &&
+      width <= 700 &&
+      height > 0 &&
+      height < 500,
     );
     const card = this.renderRoot?.querySelector?.(".hm-card");
     if (
@@ -5482,7 +5891,8 @@ class HaMusicCard extends LitElement {
    * 卡片变高 ≥ 24px 时重新给歌词一次机会，避免小抖动反复闪烁。
    */
   _syncFit() {
-    if (this._panel || this._thumbMode() || this._layoutKey() !== "full") return;
+    if (this._panel || this._thumbMode() || this._layoutKey() !== "full")
+      return;
     const body = this.renderRoot?.querySelector?.(".hm-body");
     const lyric = this.renderRoot?.querySelector?.(".hm-now-lyric");
     if (!body) return;
@@ -5491,7 +5901,9 @@ class HaMusicCard extends LitElement {
     if (dropped) {
       if (height >= (this._fitRestoreAt || 0)) {
         this.classList.remove("hm-drop-lyric");
-        this.renderRoot?.querySelector?.(".hm-card")?.classList.remove("hm-drop-lyric");
+        this.renderRoot
+          ?.querySelector?.(".hm-card")
+          ?.classList.remove("hm-drop-lyric");
         this._fitRestoreAt = 0;
       }
       return;
@@ -5499,7 +5911,9 @@ class HaMusicCard extends LitElement {
     if (!lyric) return;
     if (body.scrollHeight - body.clientHeight > 2) {
       this.classList.add("hm-drop-lyric");
-      this.renderRoot?.querySelector?.(".hm-card")?.classList.add("hm-drop-lyric");
+      this.renderRoot
+        ?.querySelector?.(".hm-card")
+        ?.classList.add("hm-drop-lyric");
       this._fitRestoreAt = height + 24;
     }
   }
@@ -5523,7 +5937,9 @@ class HaMusicCard extends LitElement {
   }
 
   _thumbMode() {
-    return this.preview === true || this.editMode === true || this._thumbPreview;
+    return (
+      this.preview === true || this.editMode === true || this._thumbPreview
+    );
   }
 
   _thumbTier() {
@@ -5561,12 +5977,22 @@ class HaMusicCard extends LitElement {
     const mode = detail?.mode;
     if (!mode || !["top", "sidebar", "fab"].includes(mode)) return;
     const pref = loadDockPref();
-    const modes = (pref ? pref.modes : normalizeDockModes(this._config?.dock)).filter(
-      (item) => item !== mode
-    );
-    const entities = { ...(pref ? pref.entities : normalizeDockEntities(this._config?.dock_entities)) };
-    const themes = { ...(pref ? pref.themes : normalizeDockThemes(this._config?.dock_themes)) };
-    const follow = { ...(pref ? pref.follow || {} : normalizeDockFollow(this._config?.dock_follow)) };
+    const modes = (
+      pref ? pref.modes : normalizeDockModes(this._config?.dock)
+    ).filter((item) => item !== mode);
+    const entities = {
+      ...(pref
+        ? pref.entities
+        : normalizeDockEntities(this._config?.dock_entities)),
+    };
+    const themes = {
+      ...(pref ? pref.themes : normalizeDockThemes(this._config?.dock_themes)),
+    };
+    const follow = {
+      ...(pref
+        ? pref.follow || {}
+        : normalizeDockFollow(this._config?.dock_follow)),
+    };
     delete entities[mode];
     delete themes[mode];
     delete follow[mode];
@@ -5588,7 +6014,9 @@ class HaMusicCard extends LitElement {
   _dockPlayingEntity(fallback = "") {
     const current = this._eid?.() || "";
     const list = Array.from(
-      new Set([...(this._entities?.() || []), current, fallback].filter(Boolean))
+      new Set(
+        [...(this._entities?.() || []), current, fallback].filter(Boolean),
+      ),
     );
     return pickPlayingEntity(this._hass, list, current) || fallback;
   }
@@ -5626,9 +6054,10 @@ class HaMusicCard extends LitElement {
     const entities = {};
     const playing = dockFollow ? this._dockPlayingEntity(fallback) : fallback;
     for (const mode of modes) {
-      const entity = dockFollow[mode] === true
-        ? playing || fallback
-        : dockEntities[mode] || fallback;
+      const entity =
+        dockFollow[mode] === true
+          ? playing || fallback
+          : dockEntities[mode] || fallback;
       if (entity) entities[mode] = entity;
     }
     const configs = Object.entries(entities).map(([mode, entity]) => ({
@@ -5645,7 +6074,10 @@ class HaMusicCard extends LitElement {
         modes: Object.keys(entities),
         entities,
         themes: Object.fromEntries(
-          Object.keys(entities).map((mode) => [mode, dockThemes[mode] || this._themeKey()])
+          Object.keys(entities).map((mode) => [
+            mode,
+            dockThemes[mode] || this._themeKey(),
+          ]),
         ),
         follow: dockFollow,
       });
@@ -5977,7 +6409,11 @@ class HaMusicCard extends LitElement {
     const media = this._readMedia();
     const duration = Number(media.duration) || 0;
     if (this._seekPreview !== null) {
-      return clamp(Number(this._seekPreview) || 0, 0, duration || Number(this._seekPreview) || 0);
+      return clamp(
+        Number(this._seekPreview) || 0,
+        0,
+        duration || Number(this._seekPreview) || 0,
+      );
     }
     const frame = this._progFrame;
     if (this._state()?.state === "playing") {
@@ -5985,7 +6421,9 @@ class HaMusicCard extends LitElement {
         return clamp(this._studioFramePosition(frame), 0, frame.duration);
       }
       const holding = Date.now() < (this._progHoldUntil || 0);
-      const raw = holding ? (this._progShown ?? 0) : (Number(media.position) || 0);
+      const raw = holding
+        ? (this._progShown ?? 0)
+        : Number(media.position) || 0;
       return clamp(raw, 0, duration || 0);
     }
     // 非播放态进度是静止的：只认已提交的位置或集成暂停帧，绝不掺 HA 的
@@ -5993,7 +6431,8 @@ class HaMusicCard extends LitElement {
     if (frame?.duration && !frame.playing) {
       return clamp(Number(frame.position) || 0, 0, frame.duration);
     }
-    if (Number.isFinite(this._progShown)) return clamp(this._progShown, 0, duration || 0);
+    if (Number.isFinite(this._progShown))
+      return clamp(this._progShown, 0, duration || 0);
     return clamp(Number(media.position) || 0, 0, duration || 0);
   }
 
@@ -6027,7 +6466,10 @@ class HaMusicCard extends LitElement {
       this._stopProgressTicker();
       const frame = this._progFrame;
       if (frame || Number.isFinite(this._progShown)) {
-        this._paintProgress(this._progressPosition(), frame?.duration || this._readMedia().duration);
+        this._paintProgress(
+          this._progressPosition(),
+          frame?.duration || this._readMedia().duration,
+        );
       }
       return;
     }
@@ -6066,7 +6508,7 @@ class HaMusicCard extends LitElement {
       return;
     }
     const seek = this.renderRoot?.querySelector?.(
-      'input.hm-range[data-role="seek"]'
+      'input.hm-range[data-role="seek"]',
     );
     if (!seek) {
       this._progressLastSecond = -1;
@@ -6080,13 +6522,20 @@ class HaMusicCard extends LitElement {
     }
     const position = clamp(Number(media.position) || 0, 0, duration);
     const paintNow = performance.now();
-    if (this._isMobileUi() && this._progressPaintAt && paintNow - this._progressPaintAt < 32) {
+    if (
+      this._isMobileUi() &&
+      this._progressPaintAt &&
+      paintNow - this._progressPaintAt < 32
+    ) {
       this._progressRaf = nextFrame(() => this._progressTick());
       return;
     }
     this._progressPaintAt = paintNow;
     const holding = Date.now() < (this._progHoldUntil || 0);
-    this._paintProgress(holding ? clamp(this._progShown ?? 0, 0, duration) : position, duration);
+    this._paintProgress(
+      holding ? clamp(this._progShown ?? 0, 0, duration) : position,
+      duration,
+    );
     // 没有集成帧时也要继续跑：否则 ticker 停摆，只剩每秒一次的 hass 刷新在推位置。
     this._progressRaf = nextFrame(() => this._progressTick());
   }
@@ -6109,14 +6558,17 @@ class HaMusicCard extends LitElement {
     const second = Math.floor(value);
     if (second !== this._progressLastSecond) {
       this._progressLastSecond = second;
-      setLitText(this.renderRoot?.querySelector?.(".hm-time"), formatTime(value));
+      setLitText(
+        this.renderRoot?.querySelector?.(".hm-time"),
+        formatTime(value),
+      );
       // 切歌后模板可能还保留上一首的结束时间；这里每次用当前时长校正，
       // 不只更新当前时间，避免总时长标签停在旧值直到整卡重绘。
       setLitText(
         this.renderRoot?.querySelector?.(".hm-time.end"),
         this._showRemaining
           ? `-${formatTime(Math.max(duration - value, 0))}`
-          : formatTime(duration)
+          : formatTime(duration),
       );
     }
   }
@@ -6132,17 +6584,23 @@ class HaMusicCard extends LitElement {
       const max = media.duration || 0;
       // 集成帧新鲜时用它插值出的位置，别用 HA 状态里那份低频 position：
       // 两份时间戳不同，混用会让进度条在每次 hass 刷新时跳一下。
-      const value = clamp(this._progressPosition(), 0, max || this._progressPosition());
+      const value = clamp(
+        this._progressPosition(),
+        0,
+        max || this._progressPosition(),
+      );
       seek.value = String(value);
       seek.max = String(max || 0);
       seek.style.setProperty(
         "--pct",
-        `${max ? clamp((value / max) * 100, 0, 100) : 0}%`
+        `${max ? clamp((value / max) * 100, 0, 100) : 0}%`,
       );
     }
     if (volume) {
       const level =
-        this._volumePreview === null ? info.level : clamp(this._volumePreview, 0, 1);
+        this._volumePreview === null
+          ? info.level
+          : clamp(this._volumePreview, 0, 1);
       const pct = Math.round(level * 100);
       volume.value = String(pct);
       volume.style.setProperty("--pct", `${level * 100}%`);
@@ -6153,7 +6611,8 @@ class HaMusicCard extends LitElement {
     // 静音按钮同样直接回写：模板缓存/延迟重绘时图标也不会停在旧状态。
     const muteBtn = root.querySelector?.(".hm-volume .hm-volume-mute");
     if (muteBtn) {
-      const muted = this._mutedOverride === null ? info.muted : this._mutedOverride;
+      const muted =
+        this._mutedOverride === null ? info.muted : this._mutedOverride;
       const t = translator(this._hass?.language);
       muteBtn.setAttribute("data-muted", muted ? "true" : "false");
       muteBtn.setAttribute("data-on", muted ? "true" : "false");
@@ -6192,7 +6651,9 @@ class HaMusicCard extends LitElement {
     // 兑现（一旦被压矮就永远长不回去），内容反而被裁。这里取内容高度与当前
     // 高度的大者，保证 declared rows 永远装得下内容。
     const bodyEl = this.renderRoot?.querySelector?.(".hm-body");
-    const needH = bodyEl ? Math.max(0, Math.round(bodyEl.scrollHeight || 0)) : 0;
+    const needH = bodyEl
+      ? Math.max(0, Math.round(bodyEl.scrollHeight || 0))
+      : 0;
     const h = Math.max(this._height || 0, needH);
     let rows;
     if (h) {
@@ -6236,7 +6697,8 @@ class HaMusicCard extends LitElement {
     const progress = timed
       ? { index: backendIndex, progress: Number(lyrics.progress) || 0 }
       : { index: -1, progress: 0 };
-    const active = timed && lyrics.status !== "loading" ? Math.max(0, progress.index) : -1;
+    const active =
+      timed && lyrics.status !== "loading" ? Math.max(0, progress.index) : -1;
     const lineProgress = active >= 0 ? progress.progress : 0;
     this._lyricsActive = active;
     const canSeek = hasFeature(this._state(), FEATURES.SEEK);
@@ -6252,15 +6714,24 @@ class HaMusicCard extends LitElement {
       // 免得歌词回来后整块 UI 被重新撑开。
       body = Array.from(
         { length: 5 },
-        () => html`<div class="hm-lyrics-line" data-static="true" data-skeleton="true">
-          <span class="hm-lyrics-text"></span>
-        </div>`
+        () =>
+          html`<div
+            class="hm-lyrics-line"
+            data-static="true"
+            data-skeleton="true"
+          >
+            <span class="hm-lyrics-text"></span>
+          </div>`,
       );
     } else if (lyrics.status === "none" || lyrics.status === "error") {
       const isNone = lyrics.status === "none";
       body = html`<div class="hm-lyrics-empty hm-lyrics-error">
-        <span class="hm-lyrics-empty-title">${isNone ? t("lyricsNone") : t("lyricsError")}</span>
-        <span class="hm-lyrics-empty-hint">${isNone ? t("lyricsNoneHint") : t("lyricsErrorHint")}</span>
+        <span class="hm-lyrics-empty-title"
+          >${isNone ? t("lyricsNone") : t("lyricsError")}</span
+        >
+        <span class="hm-lyrics-empty-hint"
+          >${isNone ? t("lyricsNoneHint") : t("lyricsErrorHint")}</span
+        >
         <button
           type="button"
           class="hm-lyrics-retry"
@@ -6268,10 +6739,14 @@ class HaMusicCard extends LitElement {
             event.stopPropagation();
             this._retryLyrics();
           }}
-        >${t("lyricsRetry")}</button>
+        >
+          ${t("lyricsRetry")}
+        </button>
       </div>`;
     } else if (lyrics.instrumental) {
-      body = html`<div class="hm-lyrics-empty">${t("lyricsInstrumental")}</div>`;
+      body = html`<div class="hm-lyrics-empty">
+        ${t("lyricsInstrumental")}
+      </div>`;
     } else if (timed) {
       // 定位（当前句、7 行窗口）都由集成算好；卡片只负责把这段窗口画出来，
       // 当前句作为窗口锚点用 flex 居中，不再量 DOM、不再排 rAF 滚动动画。
@@ -6296,7 +6771,8 @@ class HaMusicCard extends LitElement {
       });
     } else if (plain.length) {
       body = plain.map(
-        (line) => html`<div class="hm-lyrics-line" data-static="true">${line}</div>`
+        (line) =>
+          html`<div class="hm-lyrics-line" data-static="true">${line}</div>`,
       );
     } else {
       // 空结果（既无时间轴也无纯文本）同样不显示任何占位内容。
@@ -6310,30 +6786,39 @@ class HaMusicCard extends LitElement {
     >
       <div class="hm-lyrics-head">
         <span class="hm-lyrics-title">${t("lyrics")}</span>
-        ${lyrics.source
-          ? html`<span class="hm-lyrics-source">${lyrics.source}</span>`
-          : nothing}
-        ${lyrics.origin === "ma" || lyrics.origin === "multi"
-          ? html`<button
-              type="button"
-              class="hm-lyrics-origin"
-              data-origin=${lyrics.origin}
-              title=${t("lyricsRefresh")}
-              @click=${(event) => {
-                event.stopPropagation();
-                this._retryLyrics();
-              }}
-            >
-              ${this._lyricsRefreshing
-                ? t("lyricsRefreshing")
-                : lyrics.origin === "ma"
-                  ? t("lyricsFromMa")
-                  : t("lyricsFromMulti")}
-            </button>`
-          : nothing}
-        ${!["playing", "buffering"].includes(this._state()?.state) && lyrics.status === "ready"
-          ? html`<span class="hm-lyrics-paused">${t("lyricsPaused")}</span>`
-          : nothing}
+        ${
+          lyrics.source
+            ? html`<span class="hm-lyrics-source">${lyrics.source}</span>`
+            : nothing
+        }
+        ${
+          lyrics.origin === "ma" || lyrics.origin === "multi"
+            ? html`<button
+                type="button"
+                class="hm-lyrics-origin"
+                data-origin=${lyrics.origin}
+                title=${t("lyricsRefresh")}
+                @click=${(event) => {
+                  event.stopPropagation();
+                  this._retryLyrics();
+                }}
+              >
+                ${
+                  this._lyricsRefreshing
+                    ? t("lyricsRefreshing")
+                    : lyrics.origin === "ma"
+                      ? t("lyricsFromMa")
+                      : t("lyricsFromMulti")
+                }
+              </button>`
+            : nothing
+        }
+        ${
+          !["playing", "buffering"].includes(this._state()?.state) &&
+          lyrics.status === "ready"
+            ? html`<span class="hm-lyrics-paused">${t("lyricsPaused")}</span>`
+            : nothing
+        }
         <div class="hm-lyrics-offset" title=${t("lyricsOffset")}>
           <button
             type="button"
@@ -6342,7 +6827,9 @@ class HaMusicCard extends LitElement {
               event.stopPropagation();
               this._bumpLyricsOffset(-0.5);
             }}
-          >−</button>
+          >
+            −
+          </button>
           <span>${offsetLabel}</span>
           <button
             type="button"
@@ -6351,50 +6838,71 @@ class HaMusicCard extends LitElement {
               event.stopPropagation();
               this._bumpLyricsOffset(0.5);
             }}
-          >+</button>
+          >
+            +
+          </button>
         </div>
-        ${inline
-          ? nothing
-          : html`<button
-              class="hm-lyrics-close"
-              aria-label=${t("close")}
-              title=${t("close")}
-              @click=${(event) => {
-                event.stopPropagation();
-                this._toggleLyrics();
-              }}
-            >
-              ${icon("close", 14)}
-            </button>`}
+        ${
+          inline
+            ? nothing
+            : html`<button
+                class="hm-lyrics-close"
+                aria-label=${t("close")}
+                title=${t("close")}
+                @click=${(event) => {
+                  event.stopPropagation();
+                  this._toggleLyrics();
+                }}
+              >
+                ${icon("close", 14)}
+              </button>`
+        }
       </div>
-      ${inline && (lyrics.origin === "ma" || lyrics.origin === "multi" || (!["playing", "buffering"].includes(this._state()?.state) && lyrics.status === "ready"))
-        ? html`<div class="hm-lyrics-tags">
-            ${!["playing", "buffering"].includes(this._state()?.state) && lyrics.status === "ready"
-              ? html`<span class="hm-lyrics-paused">${t("lyricsPaused")}</span>`
-              : nothing}
-            ${lyrics.origin === "ma" || lyrics.origin === "multi"
-              ? html`<button
-                  type="button"
-                  class="hm-lyrics-origin"
-                  data-origin=${lyrics.origin}
-                  title=${t("lyricsRefresh")}
-                  @click=${(event) => {
-                    event.stopPropagation();
-                    this._retryLyrics();
-                  }}
-                >
-                  ${this._lyricsRefreshing
-                    ? t("lyricsRefreshing")
-                    : lyrics.origin === "ma"
-                      ? t("lyricsFromMa")
-                      : t("lyricsFromMulti")}
-                </button>`
-              : nothing}
-          </div>`
-        : nothing}
+      ${
+        inline &&
+        (lyrics.origin === "ma" ||
+          lyrics.origin === "multi" ||
+          (!["playing", "buffering"].includes(this._state()?.state) &&
+            lyrics.status === "ready"))
+          ? html`<div class="hm-lyrics-tags">
+              ${
+                !["playing", "buffering"].includes(this._state()?.state) &&
+                lyrics.status === "ready"
+                  ? html`<span class="hm-lyrics-paused"
+                      >${t("lyricsPaused")}</span
+                    >`
+                  : nothing
+              }
+              ${
+                lyrics.origin === "ma" || lyrics.origin === "multi"
+                  ? html`<button
+                      type="button"
+                      class="hm-lyrics-origin"
+                      data-origin=${lyrics.origin}
+                      title=${t("lyricsRefresh")}
+                      @click=${(event) => {
+                        event.stopPropagation();
+                        this._retryLyrics();
+                      }}
+                    >
+                      ${
+                        this._lyricsRefreshing
+                          ? t("lyricsRefreshing")
+                          : lyrics.origin === "ma"
+                            ? t("lyricsFromMa")
+                            : t("lyricsFromMulti")
+                      }
+                    </button>`
+                  : nothing
+              }
+            </div>`
+          : nothing
+      }
       <div
         class="hm-lyrics-scroll ${timed && lyrics.window ? "hm-lyrics-window" : ""}"
-      >${body}</div>
+      >
+        ${body}
+      </div>
     </section>`;
   }
 
@@ -6407,8 +6915,15 @@ class HaMusicCard extends LitElement {
 
     if (!hass) {
       return html`
-        <div class="hm-card" data-layout=${layout}
-        data-shape=${this._shape()} data-panel=${this._panel ? "true" : "false"} data-thumb=${this._thumbMode() ? this._thumbTier() : "false"} data-theme=${themeKey} style=${styleMap(this._styleVars())}>
+        <div
+          class="hm-card"
+          data-layout=${layout}
+          data-shape=${this._shape()}
+          data-panel=${this._panel ? "true" : "false"}
+          data-thumb=${this._thumbMode() ? this._thumbTier() : "false"}
+          data-theme=${themeKey}
+          style=${styleMap(this._styleVars())}
+        >
           <div class="hm-body">
             <div class="hm-empty">${t("loading")}</div>
           </div>
@@ -6420,8 +6935,15 @@ class HaMusicCard extends LitElement {
     const state = hass.states?.[entityId];
     if (!state) {
       return html`
-        <div class="hm-card" data-layout=${layout}
-        data-shape=${this._shape()} data-panel=${this._panel ? "true" : "false"} data-thumb=${this._thumbMode() ? this._thumbTier() : "false"} data-theme=${themeKey} style=${styleMap(this._styleVars())}>
+        <div
+          class="hm-card"
+          data-layout=${layout}
+          data-shape=${this._shape()}
+          data-panel=${this._panel ? "true" : "false"}
+          data-thumb=${this._thumbMode() ? this._thumbTier() : "false"}
+          data-theme=${themeKey}
+          style=${styleMap(this._styleVars())}
+        >
           <div class="hm-body">
             <div class="hm-empty">
               ${entityId ? `实体未找到：${entityId}` : "ha-music: entity 未配置"}
@@ -6443,17 +6965,18 @@ class HaMusicCard extends LitElement {
       (statusKey === "playing" ? t("playing") : statusText);
     const volume = this._volumeInfo(media);
     const volumeMuted =
-      this._mutedOverride === null ? volume.muted : Boolean(this._mutedOverride);
+      this._mutedOverride === null
+        ? volume.muted
+        : Boolean(this._mutedOverride);
     const showVolume =
-      config.show_volume !== false && (volume.supported || this.preview === true);
+      config.show_volume !== false &&
+      (volume.supported || this.preview === true);
     // 手机 App 与窄卡片把音量单独放到播放控件下方，避免控制条被挤到溢出。
     const volumeBelowControls =
       showVolume &&
       !this._thumbMode() &&
       layout !== "mini" &&
-      (this._isMobileUi() ||
-        layout === "compact" ||
-        (this._width || 0) < 720);
+      (this._isMobileUi() || layout === "compact" || (this._width || 0) < 720);
     // 卡片选择器预览（preview=true）里实体往往没有能力位，按完整控制骨架渲染，
     // 否则预览只剩一个播放键，看起来像坏掉。
     // sm 预览只有 ~300×160，塞不下进度+音量+五个键，只保留播放键；
@@ -6487,29 +7010,37 @@ class HaMusicCard extends LitElement {
       hasFeature(state, FEATURES.SELECT_SOURCE);
     const showSoundMode =
       soundModes.length > 0 && hasFeature(state, FEATURES.SELECT_SOUND_MODE);
-    const groupMembers = media.groupMembers.filter((id) => id && id !== entityId);
-    const showGroup = config.show_group !== false && media.groupMembers.length > 1;
+    const groupMembers = media.groupMembers.filter(
+      (id) => id && id !== entityId,
+    );
+    const showGroup =
+      config.show_group !== false && media.groupMembers.length > 1;
     const studioQueueReady = Boolean(hass.services?.ha_music_studio);
     const showQueue =
       config.show_queue !== false &&
       (queue.length > 0 ||
-        (maPlayer && (Boolean(state.attributes?.active_queue) || studioQueueReady)));
+        (maPlayer &&
+          (Boolean(state.attributes?.active_queue) || studioQueueReady)));
     const showLibrary = config.show_library !== false && canBrowse;
     const visualizerValue = config.visualizer || "bars";
-    const visualizer = ["bars", "ring", "rail", "none"].includes(visualizerValue)
+    const visualizer = ["bars", "ring", "rail", "none"].includes(
+      visualizerValue,
+    )
       ? visualizerValue
       : "bars";
     const fusionMode = this._fusionLayout();
     const fusionRequested = visualizer === "ring" || visualizer === "rail";
     const visualizerKind =
-      fusionMode === "ring" ? "none" : fusionMode || (fusionRequested ? "bars" : visualizer);
+      fusionMode === "ring"
+        ? "none"
+        : fusionMode || (fusionRequested ? "bars" : visualizer);
     const coverMode = config.cover || "ambient";
     const duration = media.duration;
     const position = this._progressPosition();
     const percent = duration ? clamp((position / duration) * 100, 0, 100) : 0;
     const waveBars = this._waveBars();
     const volumePercent = Math.round(
-      (this._volumePreview ?? volume.level) * 100
+      (this._volumePreview ?? volume.level) * 100,
     );
     const repeat = this._repeatValue();
     const mediaTitle = media.title || (isOff ? "" : "");
@@ -6569,23 +7100,27 @@ class HaMusicCard extends LitElement {
           <header class="hm-top">
             <div class="hm-status">
               <span class="hm-dot"></span>
-              <span class="hm-status-text hm-status-player">${config.name || friendlyName(hass, entityId, entityId)}</span>
+              <span class="hm-status-text hm-status-player"
+                >${config.name || friendlyName(hass, entityId, entityId)}</span
+              >
               <span class="hm-kicker-sep">·</span>
               <span class="hm-status-text">${statusText}</span>
             </div>
             <div class="hm-top-actions">
-              ${showLyrics
-                ? html`<button
-                    class="hm-icon-btn hm-lyrics-btn"
-                    data-role="lyrics"
-                    data-active=${this._lyricsOpen || sideLyrics ? "true" : "false"}
-                    aria-label=${t("lyrics")}
-                    title=${t("lyrics")}
-                    @click=${() => this._toggleLyrics()}
-                  >
-                    ${icon("lyrics", 16)}
-                  </button>`
-                : nothing}
+              ${
+                showLyrics
+                  ? html`<button
+                      class="hm-icon-btn hm-lyrics-btn"
+                      data-role="lyrics"
+                      data-active=${this._lyricsOpen || sideLyrics ? "true" : "false"}
+                      aria-label=${t("lyrics")}
+                      title=${t("lyrics")}
+                      @click=${() => this._toggleLyrics()}
+                    >
+                      ${icon("lyrics", 16)}
+                    </button>`
+                  : nothing
+              }
               <button
                 class="hm-icon-btn hm-theme-btn"
                 data-role="theme"
@@ -6606,48 +7141,56 @@ class HaMusicCard extends LitElement {
               >
                 ${icon(this._sfxKey === "off" ? "sfxOff" : "sfx", 16)}
               </button>
-              ${maShow
-                ? html`<button
-                    class="hm-icon-btn hm-ma"
-                    aria-label=${t("playlists")}
-                    title=${t("playlists")}
-                    @click=${() => this._onAssistantButton()}
-                  >
-                    ${icon("ma", 16)}
-                  </button>`
-                : nothing}
-              ${studioQueueReady
-                ? html`<button
-                    class="hm-icon-btn hm-players-btn"
-                    data-role="players"
-                    aria-label=${t("devices")}
-                    title=${t("devices")}
-                    @click=${() => this._openPlayers()}
-                  >
-                    ${icon("speaker", 16)}
-                  </button>`
-                : nothing}
-              ${showLibrary
-                ? html`<button
-                    class="hm-icon-btn"
-                    aria-label=${t("library")}
-                    title=${t("library")}
-                    @click=${() => this._openLibrary()}
-                  >
-                    ${icon("library", 16)}
-                  </button>`
-                : nothing}
-              ${canPower
-                ? html`<button
-                    class="hm-icon-btn"
-                    data-role="power"
-                    aria-label=${t("power")}
-                    title=${t("power")}
-                    @click=${() => this._power()}
-                  >
-                    ${icon("power", 16)}
-                  </button>`
-                : nothing}
+              ${
+                maShow
+                  ? html`<button
+                      class="hm-icon-btn hm-ma"
+                      aria-label=${t("playlists")}
+                      title=${t("playlists")}
+                      @click=${() => this._onAssistantButton()}
+                    >
+                      ${icon("ma", 16)}
+                    </button>`
+                  : nothing
+              }
+              ${
+                studioQueueReady
+                  ? html`<button
+                      class="hm-icon-btn hm-players-btn"
+                      data-role="players"
+                      aria-label=${t("devices")}
+                      title=${t("devices")}
+                      @click=${() => this._openPlayers()}
+                    >
+                      ${icon("speaker", 16)}
+                    </button>`
+                  : nothing
+              }
+              ${
+                showLibrary
+                  ? html`<button
+                      class="hm-icon-btn"
+                      aria-label=${t("library")}
+                      title=${t("library")}
+                      @click=${() => this._openLibrary()}
+                    >
+                      ${icon("library", 16)}
+                    </button>`
+                  : nothing
+              }
+              ${
+                canPower
+                  ? html`<button
+                      class="hm-icon-btn"
+                      data-role="power"
+                      aria-label=${t("power")}
+                      title=${t("power")}
+                      @click=${() => this._power()}
+                    >
+                      ${icon("power", 16)}
+                    </button>`
+                  : nothing
+              }
               <button
                 class="hm-icon-btn hm-fullscreen-btn"
                 data-role="fullscreen"
@@ -6661,45 +7204,51 @@ class HaMusicCard extends LitElement {
             </div>
           </header>
 
-          ${this._themeOpen
-            ? html`<div class="hm-menu hm-theme-menu">
-                <div class="hm-menu-head">${t("themeTitle")}</div>
-                ${Object.keys(THEMES).map(
-                  (key) => html`<button
-                    class="hm-menu-item"
-                    data-no-sfx="true"
-                    data-active=${this._themeKey() === key ? "true" : "false"}
-                    @click=${() => this._setTheme(key)}
-                  >
-                    <span>${this._themeLabel(key)}</span>
-                    <span class="hm-menu-check">${icon("check", 13)}</span>
-                  </button>`
-                )}
-              </div>`
-            : nothing}
-
-          ${this._sfxOpen
-            ? html`<div class="hm-menu hm-sfx-menu">
-                <div class="hm-menu-head">${t("soundFx")}</div>
-                <div class="hm-menu-note">${t("soundFxHint")}</div>
-                ${SFX_PRESETS.map((key) => {
-                  const labelKey = key === "off" ? "sfxOff" : `sfx${key[0].toUpperCase()}${key.slice(1)}`;
-                  return html`<button
-                    class="hm-menu-item"
-                    data-no-sfx="true"
-                    data-active=${this._sfxKey === key ? "true" : "false"}
-                    @click=${() => this._setSfx(key)}
-                  >
-                    <span>${t(labelKey)}</span>
-                    <span class="hm-menu-check">${icon("check", 13)}</span>
-                  </button>`;
-                })}
-              </div>`
-            : nothing}
-
-          ${entities.length > 1
-            ? html`
-                <div class="hm-entities-wrap" data-overflow="false">
+          ${
+            this._themeOpen
+              ? html`<div class="hm-menu hm-theme-menu">
+                  <div class="hm-menu-head">${t("themeTitle")}</div>
+                  ${Object.keys(THEMES).map(
+                    (key) =>
+                      html`<button
+                        class="hm-menu-item"
+                        data-no-sfx="true"
+                        data-active=${this._themeKey() === key ? "true" : "false"}
+                        @click=${() => this._setTheme(key)}
+                      >
+                        <span>${this._themeLabel(key)}</span>
+                        <span class="hm-menu-check">${icon("check", 13)}</span>
+                      </button>`,
+                  )}
+                </div>`
+              : nothing
+          }
+          ${
+            this._sfxOpen
+              ? html`<div class="hm-menu hm-sfx-menu">
+                  <div class="hm-menu-head">${t("soundFx")}</div>
+                  <div class="hm-menu-note">${t("soundFxHint")}</div>
+                  ${SFX_PRESETS.map((key) => {
+                    const labelKey =
+                      key === "off"
+                        ? "sfxOff"
+                        : `sfx${key[0].toUpperCase()}${key.slice(1)}`;
+                    return html`<button
+                      class="hm-menu-item"
+                      data-no-sfx="true"
+                      data-active=${this._sfxKey === key ? "true" : "false"}
+                      @click=${() => this._setSfx(key)}
+                    >
+                      <span>${t(labelKey)}</span>
+                      <span class="hm-menu-check">${icon("check", 13)}</span>
+                    </button>`;
+                  })}
+                </div>`
+              : nothing
+          }
+          ${
+            entities.length > 1
+              ? html` <div class="hm-entities-wrap" data-overflow="false">
                   <button
                     class="hm-entities-nav"
                     data-dir="prev"
@@ -6718,40 +7267,53 @@ class HaMusicCard extends LitElement {
                     @pointerleave=${(event) => this._onChipPointerLeave(event)}
                     @scroll=${() => this._syncEntitiesNav()}
                   >
-                  ${entities.map((id) => {
-                    const item = hass.states?.[id];
-                    // 选中项的封面优先用卡片已解析的 blob，避免 HTTPS 页面直接加载
-                    // 局域网 http 封面被混合内容策略拦截，出现空心头像。
-                    const art =
-                      id === entityId && this._artUrl
-                        ? this._artUrl
-                        : normalizeArt(hass, item?.attributes?.entity_picture);
-                    const itemPlaying =
-                      item?.state === "playing" || item?.state === "buffering";
-                    return html`<button
-                      class="hm-entity-chip"
-                      data-entity-id=${id}
-                      data-active=${id === entityId ? "true" : "false"}
-                      data-playing=${itemPlaying ? "true" : "false"}
-                      aria-label=${itemPlaying
-                        ? `${friendlyName(hass, id, id)} ${t("playing")}`
-                        : friendlyName(hass, id, id)}
-                      @pointerdown=${(event) => this._onChipPointerDown(event, id)}
-                      @click=${() => this._onChipClick(id)}
-                      @contextmenu=${(event) => this._onChipContextMenu(event)}
-                    >
-                      <span
-                        class="hm-entity-dot"
-                        style=${art ? `background-image:url("${art}")` : ""}
-                      ></span>
-                      <span class="hm-entity-name">${friendlyName(hass, id, id)}</span>
-                      ${itemPlaying
-                        ? html`<span class="hm-entity-eq" aria-hidden="true">
-                            <i></i><i></i><i></i>
-                          </span>`
-                        : nothing}
-                    </button>`;
-                  })}
+                    ${entities.map((id) => {
+                      const item = hass.states?.[id];
+                      // 选中项的封面优先用卡片已解析的 blob，避免 HTTPS 页面直接加载
+                      // 局域网 http 封面被混合内容策略拦截，出现空心头像。
+                      const art =
+                        id === entityId && this._artUrl
+                          ? this._artUrl
+                          : normalizeArt(
+                              hass,
+                              item?.attributes?.entity_picture,
+                            );
+                      const itemPlaying =
+                        item?.state === "playing" ||
+                        item?.state === "buffering";
+                      return html`<button
+                        class="hm-entity-chip"
+                        data-entity-id=${id}
+                        data-active=${id === entityId ? "true" : "false"}
+                        data-playing=${itemPlaying ? "true" : "false"}
+                        aria-label=${
+                          itemPlaying
+                            ? `${friendlyName(hass, id, id)} ${t("playing")}`
+                            : friendlyName(hass, id, id)
+                        }
+                        @pointerdown=${(event) => this._onChipPointerDown(event, id)}
+                        @click=${() => this._onChipClick(id)}
+                        @contextmenu=${(event) => this._onChipContextMenu(event)}
+                      >
+                        <span
+                          class="hm-entity-dot"
+                          style=${art ? `background-image:url("${art}")` : ""}
+                        ></span>
+                        <span class="hm-entity-name"
+                          >${friendlyName(hass, id, id)}</span
+                        >
+                        ${
+                          itemPlaying
+                            ? html`<span
+                                class="hm-entity-eq"
+                                aria-hidden="true"
+                              >
+                                <i></i><i></i><i></i>
+                              </span>`
+                            : nothing
+                        }
+                      </button>`;
+                    })}
                   </div>
                   <button
                     class="hm-entities-nav"
@@ -6764,513 +7326,662 @@ class HaMusicCard extends LitElement {
                     ${icon("chevronRight", 14)}
                   </button>
                 </div>`
-            : nothing}
-
-          ${this._lyricsOpen
-            ? this._renderLyrics(media, position)
-            : html`<section
-                class="hm-main"
-                data-side-lyrics=${sideLyrics ? "true" : "false"}
-                @pointerdown=${(event) => this._onRingSeekDown(event)}
-                @pointermove=${(event) => this._onRingSeekMove(event)}
-                @pointerup=${(event) => this._onRingSeekUp(event)}
-                @pointercancel=${(event) => this._onRingSeekCancel(event)}
-                @pointerleave=${() => this._setRingHover(false)}
-              >
-            <div
-              class="hm-cover-wrap"
-              data-ringseek=${fusionMode === "ring" ? "true" : "false"}
-              data-fusion-linear=${fusionMode === "rail" ? "true" : "false"}
-              @click=${(event) => this._onCoverWrapClick(event)}
-            >
-              ${this._thumbMode()
-                ? nothing
-                : html`<canvas class="hm-cover-eq" aria-hidden="true"></canvas>`}
-              ${fusionMode === "ring" && duration > 0
-                ? html`<div
-                    class="hm-ring-seek"
-                    data-role="ringseek"
-                    role="slider"
-                    tabindex="0"
-                    aria-label=${t("seek")}
-                    aria-valuemin="0"
-                    aria-valuemax=${duration}
-                    aria-valuenow=${position}
-                    data-disabled=${canSeek ? "false" : "true"}
-                  ></div>`
-                : nothing}
-              <button
-                class="hm-cover"
-                data-playing=${playing ? "true" : "false"}
-                data-gesture=${this._coverGesture || ""}
-                aria-label=${playing ? t("pause") : t("play")}
-                title=${mediaTitle || t("noMedia")}
-                @pointerdown=${(event) => this._onCoverPointerDown(event)}
-                @pointermove=${(event) => this._onCoverPointerMove(event)}
-                @pointerup=${(event) => this._onCoverPointerUp(event)}
-                @pointercancel=${() => this._onCoverPointerCancel()}
-                @dragstart=${(event) => event.preventDefault()}
-                @click=${() => this._onCoverClick()}
-              >
-                ${this._coverLayers.map((url, index) =>
-                  url
-                    ? html`<img
-                        class="hm-cover-img"
-                        data-state=${index === this._coverSlot
-                          ? "under"
-                          : url === this._coverPending
-                            ? "in"
-                            : "off"}
-                        data-ready=${this._coverReady[index] ? "true" : "false"}
-                        src=${url}
-                        alt=${mediaTitle || ""}
-                        draggable="false"
-                        @load=${() => this._onCoverLayerLoad(index)}
-                        @error=${() => this._onCoverLayerError(index)}
-                      />`
-                    : nothing,
-                )}
-                ${coverUrl
-                  ? nothing
-                  : html`<span class="hm-cover-ph">${icon("music", 40)}</span>`}
-                ${fusionMode === "ring" && duration > 0
-                  ? html`<span class="hm-ring-readout" aria-hidden="true">
-                      <span data-role="ring-start">${formatTime(position)}</span>
-                      <span class="hm-ring-sep">/</span>
-                      <span>${formatTime(duration)}</span>
-                    </span>`
-                  : nothing}
-              </button>
-              <div class="hm-cover-peek" aria-hidden="true"></div>
-            </div>
-
-            <div class="hm-info" data-side-lyrics=${sideLyrics ? "true" : "false"}>
-            <div class="hm-meta">
-              <div class="hm-kicker">
-                ${subtitle || t("noMedia")}
-                ${media.track
-                  ? html`<span class="hm-kicker-sep">·</span>
-                      <span>${t("track")} ${media.track}</span>`
-                  : nothing}
-              </div>
-              <h2 class="hm-title ${mediaTitle ? "" : "placeholder"}">
-                ${mediaTitle ||
-                (previewUi
-                  ? "Music Assistant"
-                  : this.preview === true
-                    ? "HA Music"
-                    : t("noTitle"))}
-              </h2>
-              <div class="hm-artist">
-                ${media.artist ||
-                (media.album
-                  ? media.album
-                  : previewUi
-                    ? "播放器预览 · 选中播放器后显示曲目"
-                    : statusText)}
-              </div>
-              ${this._audioSpecText() && !previewUi
-                ? html`<div
-                    class="hm-spec"
-                    title=${`${this._audioSpecText()}${this._audioSpec?.bitPerfect ? ` · ${t("bitPerfect")}` : ""}`}
-                  >
-                    <span class="hm-spec-full">${this._audioSpecText()}</span>
-                    <span class="hm-spec-short">${this._audioSpecText(true)}</span>
-                    ${this._audioSpec?.bitPerfect
-                      ? html`<span class="hm-spec-bp">${t("bitPerfect")}</span>`
-                      : nothing}
-                  </div>`
-                : this._config?.debug
-                  ? html`<div class="hm-spec">
-                      ${`规格未读取 · spec=${this._audioSpec ? "set" : "null"} · ma=${this._isMaPlayer() ? "y" : "n"} · ${this._specError || this._callWsError || "no-error"}`}
-                    </div>`
-                  : nothing}
-              ${showSource || showSoundMode || showGroup
-                ? html`<div class="hm-tags">
-                    ${showSource
-                      ? html`<button
-                          class="hm-chip interactive"
-                          @click=${() => {
-                            this._menu = this._menu === "source" ? null : "source";
-                            this.requestUpdate();
-                          }}
-                        >
-                          <span class="hm-chip-label">${t("source")}</span>
-                          <span class="hm-chip-value">${media.source || "—"}</span>
-                        </button>`
-                      : nothing}
-                    ${showSoundMode
-                      ? html`<button
-                          class="hm-chip interactive"
-                          @click=${() => {
-                            this._menu = this._menu === "sound" ? null : "sound";
-                            this.requestUpdate();
-                          }}
-                        >
-                          <span class="hm-chip-label">${t("soundMode")}</span>
-                          <span class="hm-chip-value">${media.soundMode || "—"}</span>
-                        </button>`
-                      : nothing}
-                    ${showGroup
-                      ? html`<span
-                          class="hm-chip ${hasFeature(state, FEATURES.GROUPING) ? "interactive" : ""}"
-                          title=${hasFeature(state, FEATURES.GROUPING)
-                            ? `${t("group")} · ${t("groupLeave")}`
-                            : t("group")}
-                          @click=${() => {
-                            if (hasFeature(state, FEATURES.GROUPING)) this._leaveGroup();
-                          }}
-                        >
-                          ${icon("group", 13)}
-                          <span class="hm-group">
-                            ${groupMembers.slice(0, 3).map((id) => {
-                              const item = hass.states?.[id];
-                              const art = normalizeArt(
-                                hass,
-                                item?.attributes?.entity_picture
-                              );
-                              return html`<span
-                                class="hm-group-avatar"
-                                title=${friendlyName(hass, id, id)}
-                                style=${art ? `background-image:url("${art}")` : ""}
-                              ></span>`;
-                            })}
-                            ${groupMembers.length > 3
-                              ? html`<span class="hm-group-more">+${groupMembers.length - 3}</span>`
-                              : nothing}
-                          </span>
-                        </span>`
-                      : nothing}
-                  </div>`
-                : nothing}
-              ${studioQueueReady && !this._thumbMode() && layout !== "mini"
-                ? html`<div class="hm-modes">
-                    <button
-                      class="hm-mode"
-                      data-role="autoplay"
-                      data-on=${this._studioAutoplay ? "true" : "false"}
-                      aria-pressed=${this._studioAutoplay ? "true" : "false"}
-                      title=${t("autoplay")}
-                      @click=${() => this._toggleStudioAutoplay()}
-                    >
-                      ${icon("autoplay", 14)}<span>${t("autoplay")}</span>
-                    </button>
-                    <button
-                      class="hm-mode"
-                      data-role="crossfade"
-                      data-on=${this._studioCrossfade ? "true" : "false"}
-                      aria-pressed=${this._studioCrossfade ? "true" : "false"}
-                      title=${t("crossfade")}
-                      @click=${() => this._toggleStudioCrossfade()}
-                    >
-                      ${icon("crossfade", 14)}<span>${t("crossfade")}</span>
-                    </button>
-                  </div>`
-                : nothing}
-              ${lyricLine && !sideLyrics && layout === "full" && !this._thumbMode() && (this._panel || this._height >= 360)
-                ? html`<div class="hm-now-lyric">
-                    <span class="hm-now-lyric-mark">${icon("lyrics", 12)}</span>
-                    <span>${lyricLine}</span>
-                  </div>`
-                : nothing}
-            </div>
-            ${sideLyrics ? this._renderLyrics(media, position, true) : nothing}
-            </div>
-          </section>`}
-
-          ${visualizerKind !== "none" && !this._lyricsOpen
-            ? html`<div
-                class="hm-vis"
-                data-playing=${playing ? "true" : "false"}
-                data-style=${visualizerKind}
-              >
-                ${this._renderVisualizer(visualizerKind, media)}
-              </div>`
-            : nothing}
-
-          ${(duration > 0 || previewUi) && !fusionMode
-            ? html`<section class="hm-progress">
-                <span class="hm-time">${formatTime(position)}</span>
-                <input
-                  class="hm-range"
-                  data-role="seek"
-                  type="range"
-                  min="0"
-                  max=${duration}
-                  step="0.01"
-                  .value=${String(position)}
-                  data-disabled=${!canSeek ? "true" : "false"}
-                  style=${styleMap({ "--pct": `${percent}%` })}
-                  @input=${this._onSeekInput}
-                  @change=${this._onSeekCommit}
-                  aria-label=${t("seek")}
-                />
-                <span
-                  class="hm-time end hoverable"
-                  title=${t("remaining")}
-                  @click=${() => {
-                    this._showRemaining = !this._showRemaining;
-                    this.requestUpdate();
-                  }}
+              : nothing
+          }
+          ${
+            this._lyricsOpen
+              ? this._renderLyrics(media, position)
+              : html`<section
+                  class="hm-main"
+                  data-side-lyrics=${sideLyrics ? "true" : "false"}
+                  @pointerdown=${(event) => this._onRingSeekDown(event)}
+                  @pointermove=${(event) => this._onRingSeekMove(event)}
+                  @pointerup=${(event) => this._onRingSeekUp(event)}
+                  @pointercancel=${(event) => this._onRingSeekCancel(event)}
+                  @pointerleave=${() => this._setRingHover(false)}
                 >
-                  ${this._showRemaining
-                    ? `-${formatTime(Math.max(duration - position, 0))}`
-                    : formatTime(duration)}
-                </span>
-              </section>`
-            : nothing}
+                  <div
+                    class="hm-cover-wrap"
+                    data-ringseek=${fusionMode === "ring" ? "true" : "false"}
+                    data-fusion-linear=${fusionMode === "rail" ? "true" : "false"}
+                    @click=${(event) => this._onCoverWrapClick(event)}
+                  >
+                    ${
+                      this._thumbMode()
+                        ? nothing
+                        : html`<canvas
+                            class="hm-cover-eq"
+                            aria-hidden="true"
+                          ></canvas>`
+                    }
+                    ${
+                      fusionMode === "ring" && duration > 0
+                        ? html`<div
+                            class="hm-ring-seek"
+                            data-role="ringseek"
+                            role="slider"
+                            tabindex="0"
+                            aria-label=${t("seek")}
+                            aria-valuemin="0"
+                            aria-valuemax=${duration}
+                            aria-valuenow=${position}
+                            data-disabled=${canSeek ? "false" : "true"}
+                          ></div>`
+                        : nothing
+                    }
+                    <button
+                      class="hm-cover"
+                      data-playing=${playing ? "true" : "false"}
+                      data-gesture=${this._coverGesture || ""}
+                      aria-label=${playing ? t("pause") : t("play")}
+                      title=${mediaTitle || t("noMedia")}
+                      @pointerdown=${(event) => this._onCoverPointerDown(event)}
+                      @pointermove=${(event) => this._onCoverPointerMove(event)}
+                      @pointerup=${(event) => this._onCoverPointerUp(event)}
+                      @pointercancel=${() => this._onCoverPointerCancel()}
+                      @dragstart=${(event) => event.preventDefault()}
+                      @click=${() => this._onCoverClick()}
+                    >
+                      ${this._coverLayers.map((url, index) =>
+                        url
+                          ? html`<img
+                              class="hm-cover-img"
+                              data-state=${
+                                index === this._coverSlot
+                                  ? "under"
+                                  : url === this._coverPending
+                                    ? "in"
+                                    : "off"
+                              }
+                              data-ready=${this._coverReady[index] ? "true" : "false"}
+                              src=${url}
+                              alt=${mediaTitle || ""}
+                              draggable="false"
+                              @load=${() => this._onCoverLayerLoad(index)}
+                              @error=${() => this._onCoverLayerError(index)}
+                            />`
+                          : nothing,
+                      )}
+                      ${
+                        coverUrl
+                          ? nothing
+                          : html`<span class="hm-cover-ph"
+                              >${icon("music", 40)}</span
+                            >`
+                      }
+                      ${
+                        fusionMode === "ring" && duration > 0
+                          ? html`<span
+                              class="hm-ring-readout"
+                              aria-hidden="true"
+                            >
+                              <span data-role="ring-start"
+                                >${formatTime(position)}</span
+                              >
+                              <span class="hm-ring-sep">/</span>
+                              <span>${formatTime(duration)}</span>
+                            </span>`
+                          : nothing
+                      }
+                    </button>
+                    <div class="hm-cover-peek" aria-hidden="true"></div>
+                  </div>
+
+                  <div
+                    class="hm-info"
+                    data-side-lyrics=${sideLyrics ? "true" : "false"}
+                  >
+                    <div class="hm-meta">
+                      <div class="hm-kicker">
+                        ${subtitle || t("noMedia")}
+                        ${
+                          media.track
+                            ? html`<span class="hm-kicker-sep">·</span>
+                                <span>${t("track")} ${media.track}</span>`
+                            : nothing
+                        }
+                      </div>
+                      <h2 class="hm-title ${mediaTitle ? "" : "placeholder"}">
+                        ${
+                          mediaTitle ||
+                          (previewUi
+                            ? "Music Assistant"
+                            : this.preview === true
+                              ? "HA Music"
+                              : t("noTitle"))
+                        }
+                      </h2>
+                      <div class="hm-artist">
+                        ${
+                          media.artist ||
+                          (media.album
+                            ? media.album
+                            : previewUi
+                              ? "播放器预览 · 选中播放器后显示曲目"
+                              : statusText)
+                        }
+                      </div>
+                      ${
+                        this._audioSpecText() && !previewUi
+                          ? html`<div
+                              class="hm-spec"
+                              title=${`${this._audioSpecText()}${this._audioSpec?.bitPerfect ? ` · ${t("bitPerfect")}` : ""}`}
+                            >
+                              <span class="hm-spec-full"
+                                >${this._audioSpecText()}</span
+                              >
+                              <span class="hm-spec-short"
+                                >${this._audioSpecText(true)}</span
+                              >
+                              ${
+                                this._audioSpec?.bitPerfect
+                                  ? html`<span class="hm-spec-bp"
+                                      >${t("bitPerfect")}</span
+                                    >`
+                                  : nothing
+                              }
+                            </div>`
+                          : this._config?.debug
+                            ? html`<div class="hm-spec">
+                                ${`规格未读取 · spec=${this._audioSpec ? "set" : "null"} · ma=${this._isMaPlayer() ? "y" : "n"} · ${this._specError || this._callWsError || "no-error"}`}
+                              </div>`
+                            : nothing
+                      }
+                      ${
+                        showSource || showSoundMode || showGroup
+                          ? html`<div class="hm-tags">
+                              ${
+                                showSource
+                                  ? html`<button
+                                      class="hm-chip interactive"
+                                      @click=${() => {
+                                        this._menu =
+                                          this._menu === "source"
+                                            ? null
+                                            : "source";
+                                        this.requestUpdate();
+                                      }}
+                                    >
+                                      <span class="hm-chip-label"
+                                        >${t("source")}</span
+                                      >
+                                      <span class="hm-chip-value"
+                                        >${media.source || "—"}</span
+                                      >
+                                    </button>`
+                                  : nothing
+                              }
+                              ${
+                                showSoundMode
+                                  ? html`<button
+                                      class="hm-chip interactive"
+                                      @click=${() => {
+                                        this._menu =
+                                          this._menu === "sound"
+                                            ? null
+                                            : "sound";
+                                        this.requestUpdate();
+                                      }}
+                                    >
+                                      <span class="hm-chip-label"
+                                        >${t("soundMode")}</span
+                                      >
+                                      <span class="hm-chip-value"
+                                        >${media.soundMode || "—"}</span
+                                      >
+                                    </button>`
+                                  : nothing
+                              }
+                              ${
+                                showGroup
+                                  ? html`<span
+                                      class="hm-chip ${hasFeature(state, FEATURES.GROUPING) ? "interactive" : ""}"
+                                      title=${
+                                        hasFeature(state, FEATURES.GROUPING)
+                                          ? `${t("group")} · ${t("groupLeave")}`
+                                          : t("group")
+                                      }
+                                      @click=${() => {
+                                        if (
+                                          hasFeature(state, FEATURES.GROUPING)
+                                        )
+                                          this._leaveGroup();
+                                      }}
+                                    >
+                                      ${icon("group", 13)}
+                                      <span class="hm-group">
+                                        ${groupMembers.slice(0, 3).map((id) => {
+                                          const item = hass.states?.[id];
+                                          const art = normalizeArt(
+                                            hass,
+                                            item?.attributes?.entity_picture,
+                                          );
+                                          return html`<span
+                                            class="hm-group-avatar"
+                                            title=${friendlyName(hass, id, id)}
+                                            style=${art ? `background-image:url("${art}")` : ""}
+                                          ></span>`;
+                                        })}
+                                        ${
+                                          groupMembers.length > 3
+                                            ? html`<span class="hm-group-more"
+                                                >+${groupMembers.length - 3}</span
+                                              >`
+                                            : nothing
+                                        }
+                                      </span>
+                                    </span>`
+                                  : nothing
+                              }
+                            </div>`
+                          : nothing
+                      }
+                      ${
+                        studioQueueReady &&
+                        !this._thumbMode() &&
+                        layout !== "mini"
+                          ? html`<div class="hm-modes">
+                              <button
+                                class="hm-mode"
+                                data-role="autoplay"
+                                data-on=${this._studioAutoplay ? "true" : "false"}
+                                aria-pressed=${this._studioAutoplay ? "true" : "false"}
+                                title=${t("autoplay")}
+                                @click=${() => this._toggleStudioAutoplay()}
+                              >
+                                ${icon("autoplay", 14)}<span
+                                  >${t("autoplay")}</span
+                                >
+                              </button>
+                              <button
+                                class="hm-mode"
+                                data-role="crossfade"
+                                data-on=${this._studioCrossfade ? "true" : "false"}
+                                aria-pressed=${this._studioCrossfade ? "true" : "false"}
+                                title=${t("crossfade")}
+                                @click=${() => this._toggleStudioCrossfade()}
+                              >
+                                ${icon("crossfade", 14)}<span
+                                  >${t("crossfade")}</span
+                                >
+                              </button>
+                            </div>`
+                          : nothing
+                      }
+                      ${
+                        lyricLine &&
+                        !sideLyrics &&
+                        layout === "full" &&
+                        !this._thumbMode() &&
+                        (this._panel || this._height >= 360)
+                          ? html`<div class="hm-now-lyric">
+                              <span class="hm-now-lyric-mark"
+                                >${icon("lyrics", 12)}</span
+                              >
+                              <span>${lyricLine}</span>
+                            </div>`
+                          : nothing
+                      }
+                    </div>
+                    ${sideLyrics ? this._renderLyrics(media, position, true) : nothing}
+                  </div>
+                </section>`
+          }
+          ${
+            visualizerKind !== "none" && !this._lyricsOpen
+              ? html`<div
+                  class="hm-vis"
+                  data-playing=${playing ? "true" : "false"}
+                  data-style=${visualizerKind}
+                >
+                  ${this._renderVisualizer(visualizerKind, media)}
+                </div>`
+              : nothing
+          }
+          ${
+            (duration > 0 || previewUi) && !fusionMode
+              ? html`<section class="hm-progress">
+                  <span class="hm-time">${formatTime(position)}</span>
+                  <input
+                    class="hm-range"
+                    data-role="seek"
+                    type="range"
+                    min="0"
+                    max=${duration}
+                    step="0.01"
+                    .value=${String(position)}
+                    data-disabled=${!canSeek ? "true" : "false"}
+                    style=${styleMap({ "--pct": `${percent}%` })}
+                    @input=${this._onSeekInput}
+                    @change=${this._onSeekCommit}
+                    aria-label=${t("seek")}
+                  />
+                  <span
+                    class="hm-time end hoverable"
+                    title=${t("remaining")}
+                    @click=${() => {
+                      this._showRemaining = !this._showRemaining;
+                      this.requestUpdate();
+                    }}
+                  >
+                    ${
+                      this._showRemaining
+                        ? `-${formatTime(Math.max(duration - position, 0))}`
+                        : formatTime(duration)
+                    }
+                  </span>
+                </section>`
+              : nothing
+          }
 
           <section
             class="hm-controls ${volumeBelowControls ? "is-stacked" : ""}"
             data-volume-below=${volumeBelowControls ? "true" : "false"}
           >
             <div class="hm-transport">
-              ${studioQueueReady
-                ? html`<button
-                    class="hm-btn hm-favorite"
-                    data-role="favorite"
-                    data-on=${this._studioFavorite ? "true" : "false"}
-                    aria-label=${this._studioFavorite ? t("favoriteOn") : t("favorite")}
-                    title=${this._studioFavorite ? t("favoriteOn") : t("favorite")}
-                    @click=${() => this._toggleStudioFavorite()}
-                  >
-                    ${icon(this._studioFavorite ? "heartFill" : "heart", 18)}
-                  </button>`
-                : nothing}
-              ${canShuffle
-                ? html`<button
-                    class="hm-btn"
-                    data-role="shuffle"
-                    data-on=${media.shuffle ? "true" : "false"}
-                    aria-label=${t("shuffle")}
-                    title=${t("shuffle")}
-                    @click=${() => this._shuffle()}
-                  >
-                    ${icon("shuffle", 18)}
-                  </button>`
-                : nothing}
-              ${canPrev
-                ? html`<button
-                    class="hm-btn"
-                    data-role="previous"
-                    aria-label=${t("previous")}
-                    title=${t("previous")}
-                    @click=${() => this._skip("prev")}
-                  >
-                    ${icon("previous", 18)}
-                  </button>`
-                : nothing}
-              ${canPlay
-                ? html`<button
-                    class="hm-play ${playing ? "is-playing" : ""}"
-                    aria-label=${playing ? t("pause") : t("play")}
-                    title=${playing ? t("pause") : t("play")}
-                    @click=${() => this._togglePlay()}
-                  >
-                    ${playing ? icon("pause", 26) : icon("play", 26)}
-                  </button>`
-                : nothing}
-              ${canNext
-                ? html`<button
-                    class="hm-btn"
-                    aria-label=${t("next")}
-                    title=${t("next")}
-                    @click=${() => this._skip("next")}
-                  >
-                    ${icon("next", 18)}
-                  </button>`
-                : nothing}
-              ${canRepeat
-                ? html`<button
-                    class="hm-btn"
-                    data-role="repeat"
-                    data-on=${repeat !== "off" ? "true" : "false"}
-                    aria-label=${repeat === "one"
-                      ? t("repeatOne")
-                      : repeat === "all"
-                        ? t("repeatAll")
-                        : t("repeatOff")}
-                    title=${repeat === "one"
-                      ? t("repeatOne")
-                      : repeat === "all"
-                        ? t("repeatAll")
-                        : t("repeatOff")}
-                    @click=${() => this._repeat()}
-                  >
-                    ${icon(repeat === "one" ? "repeatOne" : "repeat", 18)}
-                  </button>`
-                : nothing}
-              ${showQueue
-                ? html`<button
-                    class="hm-btn hm-queue"
-                    data-role="queue"
-                    aria-label=${t("queue")}
-                    title=${t("queue")}
-                    @click=${() => this._openQueue()}
-                  >
-                    ${icon("queue", 18)}
-                  </button>`
-                : nothing}
+              ${
+                studioQueueReady
+                  ? html`<button
+                      class="hm-btn hm-favorite"
+                      data-role="favorite"
+                      data-on=${this._studioFavorite ? "true" : "false"}
+                      aria-label=${this._studioFavorite ? t("favoriteOn") : t("favorite")}
+                      title=${this._studioFavorite ? t("favoriteOn") : t("favorite")}
+                      @click=${() => this._toggleStudioFavorite()}
+                    >
+                      ${icon(this._studioFavorite ? "heartFill" : "heart", 18)}
+                    </button>`
+                  : nothing
+              }
+              ${
+                canShuffle
+                  ? html`<button
+                      class="hm-btn"
+                      data-role="shuffle"
+                      data-on=${media.shuffle ? "true" : "false"}
+                      aria-label=${t("shuffle")}
+                      title=${t("shuffle")}
+                      @click=${() => this._shuffle()}
+                    >
+                      ${icon("shuffle", 18)}
+                    </button>`
+                  : nothing
+              }
+              ${
+                canPrev
+                  ? html`<button
+                      class="hm-btn"
+                      data-role="previous"
+                      aria-label=${t("previous")}
+                      title=${t("previous")}
+                      @click=${() => this._skip("prev")}
+                    >
+                      ${icon("previous", 18)}
+                    </button>`
+                  : nothing
+              }
+              ${
+                canPlay
+                  ? html`<button
+                      class="hm-play ${playing ? "is-playing" : ""}"
+                      aria-label=${playing ? t("pause") : t("play")}
+                      title=${playing ? t("pause") : t("play")}
+                      @click=${() => this._togglePlay()}
+                    >
+                      ${playing ? icon("pause", 26) : icon("play", 26)}
+                    </button>`
+                  : nothing
+              }
+              ${
+                canNext
+                  ? html`<button
+                      class="hm-btn"
+                      aria-label=${t("next")}
+                      title=${t("next")}
+                      @click=${() => this._skip("next")}
+                    >
+                      ${icon("next", 18)}
+                    </button>`
+                  : nothing
+              }
+              ${
+                canRepeat
+                  ? html`<button
+                      class="hm-btn"
+                      data-role="repeat"
+                      data-on=${repeat !== "off" ? "true" : "false"}
+                      aria-label=${
+                        repeat === "one"
+                          ? t("repeatOne")
+                          : repeat === "all"
+                            ? t("repeatAll")
+                            : t("repeatOff")
+                      }
+                      title=${
+                        repeat === "one"
+                          ? t("repeatOne")
+                          : repeat === "all"
+                            ? t("repeatAll")
+                            : t("repeatOff")
+                      }
+                      @click=${() => this._repeat()}
+                    >
+                      ${icon(repeat === "one" ? "repeatOne" : "repeat", 18)}
+                    </button>`
+                  : nothing
+              }
+              ${
+                showQueue
+                  ? html`<button
+                      class="hm-btn hm-queue"
+                      data-role="queue"
+                      aria-label=${t("queue")}
+                      title=${t("queue")}
+                      @click=${() => this._openQueue()}
+                    >
+                      ${icon("queue", 18)}
+                    </button>`
+                  : nothing
+              }
             </div>
 
-            ${showVolume
-              ? html`<div class="hm-volume">
-                  <button
-                    class="hm-icon-btn hm-volume-mute"
-                    data-muted=${volumeMuted ? "true" : "false"}
-                    data-on=${volumeMuted ? "true" : "false"}
-                    aria-label=${volumeMuted ? t("unmute") : t("mute")}
-                    title=${volumeMuted ? t("unmute") : t("mute")}
-                    @click=${() => this._toggleMute()}
-                  >
-                    <span class="hm-vol-ico hm-vol-ico-on">${icon("volume", 16)}</span>
-                    <span class="hm-vol-ico hm-vol-ico-muted">${icon("mute", 16)}</span>
-                  </button>
-                  <button
-                    class="hm-icon-btn hm-vol-step"
-                    aria-label=${t("volumeDown")}
-                    title=${t("volumeDown")}
-                    @click=${() => this._volumeStep(-0.05)}
-                  >
-                    ${icon("minus", 16)}
-                  </button>
-                  <input
-                    class="hm-range"
-                    data-role="volume"
-                    type="range"
-                    min="0"
-                    max="100"
-                    step="1"
-                    .value=${String(volumePercent)}
-                    style=${styleMap({ "--pct": `${volumePercent}%` })}
-                    @input=${this._onVolumeInput}
-                    @change=${this._onVolumeCommit}
-                    aria-label=${t("volume")}
-                  />
-                  <button
-                    class="hm-icon-btn hm-vol-step"
-                    aria-label=${t("volumeUp")}
-                    title=${t("volumeUp")}
-                    @click=${() => this._volumeStep(0.05)}
-                  >
-                    ${icon("plus", 16)}
-                  </button>
-                  <span class="hm-vol-pct">${volumePercent}%</span>
-                </div>`
-              : nothing}
+            ${
+              showVolume
+                ? html`<div class="hm-volume">
+                    <button
+                      class="hm-icon-btn hm-volume-mute"
+                      data-muted=${volumeMuted ? "true" : "false"}
+                      data-on=${volumeMuted ? "true" : "false"}
+                      aria-label=${volumeMuted ? t("unmute") : t("mute")}
+                      title=${volumeMuted ? t("unmute") : t("mute")}
+                      @click=${() => this._toggleMute()}
+                    >
+                      <span class="hm-vol-ico hm-vol-ico-on"
+                        >${icon("volume", 16)}</span
+                      >
+                      <span class="hm-vol-ico hm-vol-ico-muted"
+                        >${icon("mute", 16)}</span
+                      >
+                    </button>
+                    <button
+                      class="hm-icon-btn hm-vol-step"
+                      aria-label=${t("volumeDown")}
+                      title=${t("volumeDown")}
+                      @click=${() => this._volumeStep(-0.05)}
+                    >
+                      ${icon("minus", 16)}
+                    </button>
+                    <input
+                      class="hm-range"
+                      data-role="volume"
+                      type="range"
+                      min="0"
+                      max="100"
+                      step="1"
+                      .value=${String(volumePercent)}
+                      style=${styleMap({ "--pct": `${volumePercent}%` })}
+                      @input=${this._onVolumeInput}
+                      @change=${this._onVolumeCommit}
+                      aria-label=${t("volume")}
+                    />
+                    <button
+                      class="hm-icon-btn hm-vol-step"
+                      aria-label=${t("volumeUp")}
+                      title=${t("volumeUp")}
+                      @click=${() => this._volumeStep(0.05)}
+                    >
+                      ${icon("plus", 16)}
+                    </button>
+                    <span class="hm-vol-pct">${volumePercent}%</span>
+                  </div>`
+                : nothing
+            }
           </section>
         </div>
 
-        ${this._menu
-          ? html`<div class="hm-menu">
-              <div class="hm-menu-head">
-                ${this._menu === "source" ? t("source") : t("soundMode")}
-              </div>
-              ${(this._menu === "source" ? sourceList : soundModes).map((item) =>
-                html`<button
-                  class="hm-menu-item"
-                  data-active=${(this._menu === "source" ? media.source : media.soundMode) ===
-                  item
-                    ? "true"
-                    : "false"}
-                  @click=${() =>
-                    this._menu === "source"
-                      ? this._selectSource(item)
-                      : this._selectSoundMode(item)}
-                >
-                  <span>${item}</span>
-                  <span class="hm-menu-check">${icon("check", 13)}</span>
-                </button>`
-              )}
-            </div>`
-          : nothing}
-
+        ${
+          this._menu
+            ? html`<div class="hm-menu">
+                <div class="hm-menu-head">
+                  ${this._menu === "source" ? t("source") : t("soundMode")}
+                </div>
+                ${(this._menu === "source" ? sourceList : soundModes).map(
+                  (item) =>
+                    html`<button
+                      class="hm-menu-item"
+                      data-active=${
+                        (this._menu === "source"
+                          ? media.source
+                          : media.soundMode) === item
+                          ? "true"
+                          : "false"
+                      }
+                      @click=${() =>
+                        this._menu === "source"
+                          ? this._selectSource(item)
+                          : this._selectSoundMode(item)}
+                    >
+                      <span>${item}</span>
+                      <span class="hm-menu-check">${icon("check", 13)}</span>
+                    </button>`,
+                )}
+              </div>`
+            : nothing
+        }
         ${this._renderDrawer()}
-
-        ${this._playersOpen
-          ? html`<div class="hm-players">
-              <div class="hm-players-head">
-                <span>${t("devices")}</span>
-                <button
-                  class="hm-icon-btn"
-                  aria-label=${t("close")}
-                  title=${t("close")}
-                  @click=${() => this._closePlayers()}
-                >
-                  ${icon("close", 15)}
-                </button>
-              </div>
-              <div class="hm-players-body">
-                ${this._renderWebPlayerRow(t)}
-                ${this._maPlayers.length
-                  ? this._playersForPanel().map((player) => {
-                      const current = this._currentMaPlayer();
-                      const isLeader = current?.player_id === player.player_id;
-                      const member = (current?.group_members || []).includes(player.player_id);
-                      const entityId = this._entityForMaPlayer(player);
-                      return html`<div class="hm-player-row" data-current=${isLeader ? "true" : "false"}>
-                        <div class="hm-player-main">
-                          <span class="hm-player-dot" data-playing=${player.state === "playing" ? "true" : "false"}></span>
-                          <div class="hm-player-text">
-                            <span class="hm-player-name">${player.name}</span>
-                            <span class="hm-player-sub">
-                              ${isLeader
-                                ? `${player.group_members?.length || 1} ${t("groupUnits")}`
-                                : this._maPlayerSubText(player, t, member)}
-                            </span>
-                          </div>
-                        </div>
-                        <div class="hm-player-actions">
-                          ${isLeader
-                            ? html`<span class="hm-player-badge">${t("groupLeader")}</span>`
-                            : nothing}
-                          ${(() => {
-                            const entities = this._entities();
-                            const inCard = Boolean(entityId) && entities.includes(entityId);
-                            const lastOne = inCard && entities.length <= 1;
-                            const cardDisabled =
-                              this._cardBusy ||
-                              !entityId ||
-                              (inCard ? lastOne : !player.available);
-                            const cardTitle = !entityId
-                              ? t("deviceUnavailable")
-                              : lastOne
-                                ? t("cardNeedsPlayer")
-                                : !inCard && !player.available
+        ${
+          this._playersOpen
+            ? html`<div class="hm-players">
+                <div class="hm-players-head">
+                  <span>${t("devices")}</span>
+                  <button
+                    class="hm-icon-btn"
+                    aria-label=${t("close")}
+                    title=${t("close")}
+                    @click=${() => this._closePlayers()}
+                  >
+                    ${icon("close", 15)}
+                  </button>
+                </div>
+                <div class="hm-players-body">
+                  ${this._renderWebPlayerRow(t)}
+                  ${
+                    this._maPlayers.length
+                      ? this._playersForPanel().map((player) => {
+                          const current = this._currentMaPlayer();
+                          const isLeader =
+                            current?.player_id === player.player_id;
+                          const member = (
+                            current?.group_members || []
+                          ).includes(player.player_id);
+                          const entityId = this._entityForMaPlayer(player);
+                          return html`<div
+                            class="hm-player-row"
+                            data-current=${isLeader ? "true" : "false"}
+                          >
+                            <div class="hm-player-main">
+                              <span
+                                class="hm-player-dot"
+                                data-playing=${player.state === "playing" ? "true" : "false"}
+                              ></span>
+                              <div class="hm-player-text">
+                                <span class="hm-player-name"
+                                  >${player.name}</span
+                                >
+                                <span class="hm-player-sub">
+                                  ${
+                                    isLeader
+                                      ? `${player.group_members?.length || 1} ${t("groupUnits")}`
+                                      : this._maPlayerSubText(player, t, member)
+                                  }
+                                </span>
+                              </div>
+                            </div>
+                            <div class="hm-player-actions">
+                              ${
+                                isLeader
+                                  ? html`<span class="hm-player-badge"
+                                      >${t("groupLeader")}</span
+                                    >`
+                                  : nothing
+                              }
+                              ${(() => {
+                                const entities = this._entities();
+                                const inCard =
+                                  Boolean(entityId) &&
+                                  entities.includes(entityId);
+                                const lastOne = inCard && entities.length <= 1;
+                                const cardDisabled =
+                                  this._cardBusy ||
+                                  !entityId ||
+                                  (inCard ? lastOne : !player.available);
+                                const cardTitle = !entityId
                                   ? t("deviceUnavailable")
-                                  : "";
-                            return html`<button
-                              class="hm-player-btn"
-                              data-role="card"
-                              data-on=${inCard ? "true" : "false"}
-                              data-disabled=${cardDisabled ? "true" : "false"}
-                              title=${cardTitle}
-                              ?disabled=${cardDisabled}
-                              @click=${() => this._toggleCardEntity(player)}
-                            >
-                              ${inCard ? t("removeFromCard") : t("addToCard")}
-                            </button>`;
-                          })()}
-                          ${!isLeader && entityId && (member || player.can_group_with?.length !== 0)
-                            ? html`<button
-                                class="hm-player-btn"
-                                data-role="group"
-                                data-on=${member ? "true" : "false"}
-                                data-disabled=${!current ? "true" : "false"}
-                                title=${!current ? t("groupLeaderMissing") : ""}
-                                ?disabled=${!current}
-                                @click=${() => this._toggleMaGroup(player)}
-                              >
-                                ${member ? t("leaveGroup") : t("joinGroup")}
-                              </button>`
-                            : nothing}
-                        </div>
-                      </div>`;
-                    })
-                  : html`<div class="hm-players-empty">${t("playersEmpty")}</div>`}
-              </div>
-            </div>`
-          : nothing}
+                                  : lastOne
+                                    ? t("cardNeedsPlayer")
+                                    : !inCard && !player.available
+                                      ? t("deviceUnavailable")
+                                      : "";
+                                return html`<button
+                                  class="hm-player-btn"
+                                  data-role="card"
+                                  data-on=${inCard ? "true" : "false"}
+                                  data-disabled=${cardDisabled ? "true" : "false"}
+                                  title=${cardTitle}
+                                  ?disabled=${cardDisabled}
+                                  @click=${() => this._toggleCardEntity(player)}
+                                >
+                                  ${inCard ? t("removeFromCard") : t("addToCard")}
+                                </button>`;
+                              })()}
+                              ${
+                                !isLeader &&
+                                entityId &&
+                                (member || player.can_group_with?.length !== 0)
+                                  ? html`<button
+                                      class="hm-player-btn"
+                                      data-role="group"
+                                      data-on=${member ? "true" : "false"}
+                                      data-disabled=${!current ? "true" : "false"}
+                                      title=${!current ? t("groupLeaderMissing") : ""}
+                                      ?disabled=${!current}
+                                      @click=${() => this._toggleMaGroup(player)}
+                                    >
+                                      ${member ? t("leaveGroup") : t("joinGroup")}
+                                    </button>`
+                                  : nothing
+                              }
+                            </div>
+                          </div>`;
+                        })
+                      : html`<div class="hm-players-empty">
+                          ${t("playersEmpty")}
+                        </div>`
+                  }
+                </div>
+              </div>`
+            : nothing
+        }
 
         <div class="hm-toast ${this._toast ? "show" : ""}">${this._toast}</div>
       </div>
@@ -7305,9 +8016,14 @@ class HaMusicCard extends LitElement {
       data-kind=${kind}
       style=${styleMap({ "--pct": `${percent}%` })}
     >
-      ${flat
-        ? html`<div class="hm-spectrum hm-spectrum-flat" aria-hidden="true"></div>`
-        : html`<canvas class="hm-spectrum" aria-hidden="true"></canvas>`}
+      ${
+        flat
+          ? html`<div
+              class="hm-spectrum hm-spectrum-flat"
+              aria-hidden="true"
+            ></div>`
+          : html`<canvas class="hm-spectrum" aria-hidden="true"></canvas>`
+      }
       <div class="hm-fusion-track" aria-hidden="true">
         <span class="hm-fusion-fill"></span>
         <span class="hm-fusion-knob"></span>
@@ -7336,7 +8052,10 @@ class HaMusicCard extends LitElement {
     if (kind === "ring") return nothing;
     // 缩略预览只用静态渐变条：不创建 canvas、不跑 rAF，内存与合成层都归零。
     if (this._thumbMode()) {
-      return html`<div class="hm-spectrum hm-spectrum-flat" aria-hidden="true"></div>`;
+      return html`<div
+        class="hm-spectrum hm-spectrum-flat"
+        aria-hidden="true"
+      ></div>`;
     }
     // 频谱统一画在一张 canvas 上：宽屏约 300 根细柱也不会生成几百个
     // 独立合成层，避免逐根写 --h 触发整卡样式重算。
@@ -7400,8 +8119,7 @@ class HaMusicCard extends LitElement {
 
   _studioSpectrumReady() {
     return Boolean(
-      this._studioBands?.length &&
-        Date.now() - this._studioAt < 1600
+      this._studioBands?.length && Date.now() - this._studioAt < 1600,
     );
   }
 
@@ -7453,8 +8171,16 @@ class HaMusicCard extends LitElement {
     if (!bands || !Array.isArray(raw) || raw.length !== 2) {
       return [Math.round(count / 3), Math.round((count * 2) / 3)];
     }
-    const low = clamp(Math.round((Number(raw[0]) / bands) * count), 1, count - 2);
-    const mid = clamp(Math.round((Number(raw[1]) / bands) * count), low + 1, count - 1);
+    const low = clamp(
+      Math.round((Number(raw[0]) / bands) * count),
+      1,
+      count - 2,
+    );
+    const mid = clamp(
+      Math.round((Number(raw[1]) / bands) * count),
+      low + 1,
+      count - 1,
+    );
     return [low, mid];
   }
 
@@ -7480,7 +8206,11 @@ class HaMusicCard extends LitElement {
     try {
       request = connection.subscribeMessage(
         (event) => {
-          if (!event || event.type !== "spectrum" || !Array.isArray(event.bands)) {
+          if (
+            !event ||
+            event.type !== "spectrum" ||
+            !Array.isArray(event.bands)
+          ) {
             return;
           }
           if (!protocolMatches(event)) {
@@ -7489,18 +8219,22 @@ class HaMusicCard extends LitElement {
             if (!this._studioProtocolWarned) {
               this._studioProtocolWarned = true;
               console.warn(
-                `[ha-music] ha_music_studio protocol ${event.protocol} != ${PROTOCOL_VERSION}; spectrum disabled`
+                `[ha-music] ha_music_studio protocol ${event.protocol} != ${PROTOCOL_VERSION}; spectrum disabled`,
               );
             }
             return;
           }
           this._studioProtocolError = false;
-          this._studioBands = event.bands.map((value) => clamp(Number(value) || 0, 0, 1.6));
+          this._studioBands = event.bands.map((value) =>
+            clamp(Number(value) || 0, 0, 1.6),
+          );
           this._studioZones = Array.isArray(event.zones)
-            ? event.zones.slice(0, 3).map((value) => clamp(Number(value) || 0, 0, 1))
+            ? event.zones
+                .slice(0, 3)
+                .map((value) => clamp(Number(value) || 0, 0, 1))
             : event.zones && typeof event.zones === "object"
               ? ["low", "mid", "high"].map((key) =>
-                  clamp(Number(event.zones[key]) || 0, 0, 1)
+                  clamp(Number(event.zones[key]) || 0, 0, 1),
                 )
               : null;
           this._studioSplit = Array.isArray(event.zone_split)
@@ -7519,7 +8253,7 @@ class HaMusicCard extends LitElement {
           this._studioFrames = Number(event.frames) || 0;
           this._studioAt = Date.now();
         },
-        { type: "ha_music_studio/subscribe", entity_id: key }
+        { type: "ha_music_studio/subscribe", entity_id: key },
       );
     } catch {
       this._studioPending = false;
@@ -7550,7 +8284,8 @@ class HaMusicCard extends LitElement {
     if (!this._studioAvailable() || !this._eid()) return;
     const key = this._eid();
     if (this._progKey === key && (this._progUnsub || this._progPending)) return;
-    if (this._progFailedAt && Date.now() - this._progFailedAt < 60 * 1000) return;
+    if (this._progFailedAt && Date.now() - this._progFailedAt < 60 * 1000)
+      return;
     this._progUnsub?.();
     this._progUnsub = null;
     if (this._progKey !== key) this._progFrame = null;
@@ -7565,7 +8300,8 @@ class HaMusicCard extends LitElement {
     try {
       request = connection.subscribeMessage(
         (event) => {
-          if (!event || event.type !== "progress" || !protocolMatches(event)) return;
+          if (!event || event.type !== "progress" || !protocolMatches(event))
+            return;
           const duration = Number(event.duration) || 0;
           let pos = Number(event.elapsed) || 0;
           // 集成这帧的 elapsed 可能比插值落后一两百毫秒，直接用会让进度条每秒
@@ -7589,7 +8325,10 @@ class HaMusicCard extends LitElement {
             playing: Boolean(event.playing),
           };
           if (event.palette && event.art) {
-            this._studioPalette = { url: String(event.art), palette: event.palette };
+            this._studioPalette = {
+              url: String(event.art),
+              palette: event.palette,
+            };
             if (this._artUrl && this._artUrl === this._studioPalette.url) {
               this._palette = event.palette;
               this.requestUpdate();
@@ -7599,7 +8338,7 @@ class HaMusicCard extends LitElement {
             this._paintProgress(this._progFrame.position, duration);
           }
         },
-        { type: "ha_music_studio/subscribe_progress", entity_id: key }
+        { type: "ha_music_studio/subscribe_progress", entity_id: key },
       );
     } catch {
       this._progPending = false;
@@ -7649,7 +8388,9 @@ class HaMusicCard extends LitElement {
     shape.lowFast += (low - shape.lowFast) * (1 - Math.pow(0.58, step));
     shape.lowSlow += (low - shape.lowSlow) * (1 - Math.pow(0.948, step));
     let punch =
-      shape.lowSlow > 0.001 ? (shape.lowFast - shape.lowSlow) / shape.lowSlow : 0;
+      shape.lowSlow > 0.001
+        ? (shape.lowFast - shape.lowSlow) / shape.lowSlow
+        : 0;
     punch = clamp(punch, 0, 1.6);
 
     // 频谱通量（帧间正增量）检测鼓点/节拍，再压成快攻击、慢衰减的视觉包络。
@@ -7705,7 +8446,8 @@ class HaMusicCard extends LitElement {
       // 低谷统一加同样的节拍抬升，会在鼓点上把整段低频一起顶成平墙；
       // 低频的冲击已经由逐柱 lowPulse 负责，这里只留一点整体呼吸。
       const puls =
-        mix * (1 - 0.18 * kickW * (1 - shape.beatEnv)) + 0.12 * shape.beatEnv * kickW;
+        mix * (1 - 0.18 * kickW * (1 - shape.beatEnv)) +
+        0.12 * shape.beatEnv * kickW;
       bars[index] = clamp(puls * gain * (1 + 0.12 * punch), 0, 1);
     }
     // 连续安静超过 1.5 秒：柱子主动收到底（0.8 秒内归零），
@@ -7750,13 +8492,16 @@ class HaMusicCard extends LitElement {
     // 高度必须量容器，不能量 canvas 自己：canvas 的 style.height 是我们上一轮
     // 写进去的，一旦某次量到 1px（行被压扁/隐藏），写回的 1px 会让它永远只有
     // 1px —— 立柱行就变成一条几乎看不见的虚线（「立柱没效果」的根因）。
-    const cssH = Math.max(1, Math.round(rect.height || canvas.getBoundingClientRect().height));
+    const cssH = Math.max(
+      1,
+      Math.round(rect.height || canvas.getBoundingClientRect().height),
+    );
     const width = Math.max(1, Math.round(rect.width));
     const height = cssH;
     if (!width || !height) return false;
     const dpr = Math.min(
       this._isMobileUi() ? 1.5 : 2,
-      Math.max(1, Number(window.devicePixelRatio) || 1)
+      Math.max(1, Number(window.devicePixelRatio) || 1),
     );
     // 预览/极小卡片不再要求高分辨率，避免 iOS WebView 为一块 4000px 宽的画布
     // 分配内存；同时给像素宽高一个上限。
@@ -7853,7 +8598,10 @@ class HaMusicCard extends LitElement {
     const barArea = Math.max(4, height);
     const grads = this._spectrumZoneGradients(width, split, count, zoneGap);
     const fallbackKey = `${accent[0]}|${accent[1]}|${width}`;
-    if (!grads && (!this._spectrumGrad || this._spectrumGradKey !== fallbackKey)) {
+    if (
+      !grads &&
+      (!this._spectrumGrad || this._spectrumGradKey !== fallbackKey)
+    ) {
       const grad = ctx.createLinearGradient(0, 0, width, 0);
       grad.addColorStop(0, accent[0]);
       grad.addColorStop(1, accent[1]);
@@ -7872,7 +8620,12 @@ class HaMusicCard extends LitElement {
     }
     if (!idle && !fusion) {
       // 残影用偏冷的紫罗兰色，和低频实柱的暖色渐变拉开前后层。
-      const trailGrad = ctx.createLinearGradient(0, 0, Math.max(1, split[0] * cell), 0);
+      const trailGrad = ctx.createLinearGradient(
+        0,
+        0,
+        Math.max(1, split[0] * cell),
+        0,
+      );
       trailGrad.addColorStop(0, "#B9B4FF");
       trailGrad.addColorStop(1, "#F2F0FF");
       for (let index = 0; index < split[0]; index += 1) {
@@ -7919,9 +8672,14 @@ class HaMusicCard extends LitElement {
         ? grads?.[zone] || this._spectrumGrad || accent[0]
         : dimColor;
       if (mobile) ctx.globalAlpha = played ? (idle ? 0.5 : 0.84) : 0.18;
-      if (!mobile) ctx.globalAlpha = played
-        ? idle ? 0.5 : 0.58 + level * 0.36
-        : idle ? 0.14 : 0.18;
+      if (!mobile)
+        ctx.globalAlpha = played
+          ? idle
+            ? 0.5
+            : 0.58 + level * 0.36
+          : idle
+            ? 0.14
+            : 0.18;
       if (!mobile && typeof ctx.roundRect === "function" && barWidth >= 3) {
         ctx.beginPath();
         ctx.roundRect(x, y, barWidth, barHeight, [radius, radius, 0, 0]);
@@ -7940,7 +8698,10 @@ class HaMusicCard extends LitElement {
       const glowH = Math.min(14, Math.max(8, height * 0.24));
       const glow = ctx.createLinearGradient(0, height - glowH, 0, height);
       glow.addColorStop(0, "rgba(236, 232, 255, 0)");
-      glow.addColorStop(1, `rgba(236, 232, 255, ${(0.08 + energy * 0.14).toFixed(3)})`);
+      glow.addColorStop(
+        1,
+        `rgba(236, 232, 255, ${(0.08 + energy * 0.14).toFixed(3)})`,
+      );
       ctx.fillStyle = glow;
       ctx.fillRect(0, height - glowH, width, glowH);
     }
@@ -8034,7 +8795,11 @@ class HaMusicCard extends LitElement {
       }
     }
     // 手机端 30fps 足够表现频谱律动；屏幕 90/120Hz 时不做上限会成倍放大合成开销。
-    if (this._isMobileUi() && this._spectrumPaintAt && now - this._spectrumPaintAt < 32) {
+    if (
+      this._isMobileUi() &&
+      this._spectrumPaintAt &&
+      now - this._spectrumPaintAt < 32
+    ) {
       this._spectrumRaf = nextFrame((nextNow) => this._spectrumTick(nextNow));
       return;
     }
@@ -8059,7 +8824,8 @@ class HaMusicCard extends LitElement {
     const shape = this._ensureAudioShape(count);
     // 集成按 30fps 推帧，但手机 WebView 会掉帧、桌面高刷会更快。
     // 包络统一按帧间隔折算（以 33.3ms 为基准），跨设备跟手速度才一致。
-    const nowMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const nowMs =
+      typeof performance !== "undefined" ? performance.now() : Date.now();
     const dtMs = this._bandFrameAt
       ? Math.min(200, Math.max(8, nowMs - this._bandFrameAt))
       : 33.3;
@@ -8068,7 +8834,9 @@ class HaMusicCard extends LitElement {
     // 频谱只由 ha_music_studio 集成提供：没有任何本地 Web Audio 分析。
     const studioReady = this._studioSpectrumReady();
     const studioRaw = studioReady ? this._resampleStudioBands(count) : null;
-    const studioShaped = studioRaw ? this._shapeAudioBars(studioRaw, bandStep) : null;
+    const studioShaped = studioRaw
+      ? this._shapeAudioBars(studioRaw, bandStep)
+      : null;
     const studioTargets = studioShaped?.bars || null;
     const liveBands = studioReady ? this._studioBandTriplet() : null;
     if (liveBands) {
@@ -8079,7 +8847,10 @@ class HaMusicCard extends LitElement {
       const zonePulse = shape.zonePulse || (shape.zonePulse = [0, 0, 0]);
       const zonePeak = shape.zonePeak || (shape.zonePeak = [0.5, 0.5, 0.5]);
       for (let zone = 0; zone < 3; zone += 1) {
-        zonePeak[zone] = Math.max(liveBands[zone] || 0, zonePeak[zone] * Math.pow(0.996, bandStep));
+        zonePeak[zone] = Math.max(
+          liveBands[zone] || 0,
+          zonePeak[zone] * Math.pow(0.996, bandStep),
+        );
       }
       this._zonePeak = zonePeak;
       for (let band = 0; band < this._bandLevels.length; band += 1) {
@@ -8097,12 +8868,14 @@ class HaMusicCard extends LitElement {
         const fastUpBase = [0.52, 0.55, 0.64][band] ?? 0.52;
         const fastDownBase = [0.14, 0.18, 0.24][band] ?? 0.18;
         const fastBase = target > zoneFast[band] ? fastUpBase : fastDownBase;
-        zoneFast[band] += (target - zoneFast[band]) * (1 - Math.pow(1 - fastBase, bandStep));
-        zoneSlow[band] += (target - zoneSlow[band]) * (1 - Math.pow(0.945, bandStep));
+        zoneFast[band] +=
+          (target - zoneFast[band]) * (1 - Math.pow(1 - fastBase, bandStep));
+        zoneSlow[band] +=
+          (target - zoneSlow[band]) * (1 - Math.pow(0.945, bandStep));
         zonePulse[band] = clamp(
           (zoneFast[band] - zoneSlow[band]) / Math.max(0.06, zoneSlow[band]),
           0,
-          1.4
+          1.4,
         );
       }
       this._zonePulse = zonePulse;
@@ -8110,10 +8883,13 @@ class HaMusicCard extends LitElement {
       this._bandLevels.live = false;
       this._spectrumLevels.live = false;
       for (let band = 0; band < this._bandLevels.length; band += 1) {
-        this._bandLevels[band] = Math.max(0.06, this._bandLevels[band] * Math.pow(0.9, bandStep));
+        this._bandLevels[band] = Math.max(
+          0.06,
+          this._bandLevels[band] * Math.pow(0.9, bandStep),
+        );
       }
       this._zonePulse = (this._zonePulse || [0, 0, 0]).map(
-        (value) => value * Math.pow(0.9, bandStep)
+        (value) => value * Math.pow(0.9, bandStep),
       );
     }
     // 高频噪声/镲片常常铺满整段，逐柱看起来是“一面平墙”。这里检测高段
@@ -8147,9 +8923,11 @@ class HaMusicCard extends LitElement {
     const hiPrev = shape.hiPrev || (shape.hiPrev = new Array(count).fill(0));
     const hiPulse = shape.hiPulse || (shape.hiPulse = new Array(count).fill(0));
     const lowPrev = shape.lowPrev || (shape.lowPrev = new Array(count).fill(0));
-    const lowPulse = shape.lowPulse || (shape.lowPulse = new Array(count).fill(0));
+    const lowPulse =
+      shape.lowPulse || (shape.lowPulse = new Array(count).fill(0));
     const midPrev = shape.midPrev || (shape.midPrev = new Array(count).fill(0));
-    const midPulse = shape.midPulse || (shape.midPulse = new Array(count).fill(0));
+    const midPulse =
+      shape.midPulse || (shape.midPulse = new Array(count).fill(0));
     for (let index = 0; index < count; index += 1) {
       let target;
       if (studioTargets) {
@@ -8166,7 +8944,7 @@ class HaMusicCard extends LitElement {
         const autoTarget = clamp(
           target / Math.max(0.22, zonePeak * 1.1),
           0,
-          1.15
+          1.15,
         );
         // 高频自适应还要看本段当前强度：真实高频已经很强时减少抬升，
         // 避免把高频推得比低/中还高；只有在高频本身很弱时才大幅补足。
@@ -8190,7 +8968,10 @@ class HaMusicCard extends LitElement {
           const prev = Number(lowPrev[index]) || raw;
           const rise = Math.max(0, raw - prev);
           lowPrev[index] = raw;
-          lowPulse[index] = Math.max(clamp(rise * 12, 0, 1), lowPulse[index] * 0.92);
+          lowPulse[index] = Math.max(
+            clamp(rise * 12, 0, 1),
+            lowPulse[index] * 0.92,
+          );
         }
         // 中频的人声、弦乐与鼓面起音同样逐柱记录，避免整段一起抬。
         if (zone === 1 && studioRaw) {
@@ -8198,28 +8979,45 @@ class HaMusicCard extends LitElement {
           const prev = Number(midPrev[index]) || raw;
           const rise = Math.max(0, raw - prev);
           midPrev[index] = raw;
-          midPulse[index] = Math.max(clamp(rise * 11, 0, 1), midPulse[index] * 0.86);
+          midPulse[index] = Math.max(
+            clamp(rise * 11, 0, 1),
+            midPulse[index] * 0.86,
+          );
         }
         if (zone === 2 && studioRaw) {
           const raw = Number(studioRaw[index]) || 0;
           const prev = Number(hiPrev[index]) || raw;
           const rise = Math.max(0, raw - prev);
           hiPrev[index] = raw;
-          hiPulse[index] = Math.max(clamp(rise * 12, 0, 1), hiPulse[index] * 0.80);
+          hiPulse[index] = Math.max(
+            clamp(rise * 12, 0, 1),
+            hiPulse[index] * 0.8,
+          );
         }
         // 鼓点整排轻抬一点点：乘性只放大当前柱高，不会把整段压成平墙。
         const beatKick = 0.93 + 0.15 * (Number(shape.beatEnv) || 0);
         target = clamp(
-          displayTarget * (driveBase + drive * driveGain) * (0.88 + pulse * 0.34) * beatKick,
+          displayTarget *
+            (driveBase + drive * driveGain) *
+            (0.88 + pulse * 0.34) *
+            beatKick,
           0.03,
-          1
+          1,
         );
         if (zone === 0) {
           // 低频圆头保留峰值余量，避免底鼓冲击全部撞顶。
-          target = clamp(Math.min(target, 0.9) + lowPulse[index] * 0.14, 0.03, 1);
+          target = clamp(
+            Math.min(target, 0.9) + lowPulse[index] * 0.14,
+            0.03,
+            1,
+          );
         }
         if (zone === 1) {
-          target = clamp(Math.min(target, 0.86) + midPulse[index] * 0.12, 0.03, 1);
+          target = clamp(
+            Math.min(target, 0.86) + midPulse[index] * 0.12,
+            0.03,
+            1,
+          );
         }
         if (zone === 2) {
           // 高频能量强时，很多柱子会一起撞到 0.82 的硬顶，画成一堵平墙。
@@ -8230,9 +9028,9 @@ class HaMusicCard extends LitElement {
             highRawMax > 0.05 ? clamp(hRaw / highRawMax, 0, 1) : 0.45;
           const hCap = 0.68 + 0.16 * Math.pow(hNorm, 0.75);
           target = clamp(
-            Math.min(target, hCap) + hiPulse[index] * (0.08 + 0.10 * hNorm),
+            Math.min(target, hCap) + hiPulse[index] * (0.08 + 0.1 * hNorm),
             0.03,
-            1
+            1,
           );
         }
       } else {
@@ -8242,17 +9040,21 @@ class HaMusicCard extends LitElement {
         const x = index / Math.max(1, count - 1);
         const profile = 1.02 - x * 0.5 + Math.sin(index * 1.7 + phase) * 0.1;
         const slow = 0.5 + 0.5 * Math.sin(time * 2.35 + phase + index * 0.28);
-        const fast = 0.5 + 0.5 * Math.sin(time * 7.6 + phase * 1.7 + index * 0.62);
+        const fast =
+          0.5 + 0.5 * Math.sin(time * 7.6 + phase * 1.7 + index * 0.62);
         const beat =
           0.5 +
           0.5 *
             Math.sin(
               (media.position / (1.65 + (frame.hash % 45) / 100)) *
-                Math.PI * 2 +
-              phase
+                Math.PI *
+                2 +
+                phase,
             );
-        const bandDrive = band === 0 ? frame.low : band === 1 ? frame.pulse : 0.45;
-        const transient = Math.sin(time * 3.3 + seed * 0.0007) > 0.88 ? 1.16 : 1;
+        const bandDrive =
+          band === 0 ? frame.low : band === 1 ? frame.pulse : 0.45;
+        const transient =
+          Math.sin(time * 3.3 + seed * 0.0007) > 0.88 ? 1.16 : 1;
         target = clamp(
           profile *
             (0.52 + slow * 0.54) *
@@ -8261,20 +9063,28 @@ class HaMusicCard extends LitElement {
             (0.86 + bandDrive * 0.24) *
             transient,
           0.1,
-          1
+          1,
         );
       }
       // 顶部留出约 18% 余量，并用 gamma 拉开强弱差，避免整排柱子顶满、只剩细小锯齿。
       target = clamp(
         0.07 + Math.pow(clamp(target, 0, 1), 1.32) * 0.84,
         0.06,
-        0.9
+        0.9,
       );
       if (this._isMobileUi()) target = clamp(target * 1.3 + 0.02, 0.08, 0.94);
       const current = Number.isFinite(levels[index]) ? levels[index] : 0.12;
       // 真实频谱响应更快，攻击段比程序化律动更硬，回落用稍慢的释放。
-      const attack = target > current ? (studioTargets ? 0.72 : 0.52) : studioTargets ? 0.22 : 0.24;
-      const next = current + (target - current) * (1 - Math.exp(-attack * dt * 60));
+      const attack =
+        target > current
+          ? studioTargets
+            ? 0.72
+            : 0.52
+          : studioTargets
+            ? 0.22
+            : 0.24;
+      const next =
+        current + (target - current) * (1 - Math.exp(-attack * dt * 60));
       levels[index] = next;
     }
     const peaks = this._spectrumPeaks;
@@ -8302,27 +9112,33 @@ class HaMusicCard extends LitElement {
         aria-hidden=${drawer.open ? "false" : "true"}
       >
         <div class="hm-drawer-head">
-          ${isLibrary && drawer.cursor >= 0
-            ? html`<button
-                class="hm-icon-btn"
-                aria-label=${t("back")}
-                title=${t("back")}
-                @click=${() => this._browseBack()}
-              >
-                ${icon("chevronLeft", 16)}
-              </button>`
-            : nothing}
-          <div class="hm-drawer-title">${drawer.title || (isLibrary ? t("library") : "")}</div>
-          ${(isPlaylists || (isQueue && drawer.maUrl)) && drawer.maUrl
-            ? html`<button
-                class="hm-icon-btn hm-ma"
-                aria-label=${t("openAssistant")}
-                title=${t("openAssistant")}
-                @click=${() => this._openAssistant()}
-              >
-                ${icon("external", 15)}
-              </button>`
-            : nothing}
+          ${
+            isLibrary && drawer.cursor >= 0
+              ? html`<button
+                  class="hm-icon-btn"
+                  aria-label=${t("back")}
+                  title=${t("back")}
+                  @click=${() => this._browseBack()}
+                >
+                  ${icon("chevronLeft", 16)}
+                </button>`
+              : nothing
+          }
+          <div class="hm-drawer-title">
+            ${drawer.title || (isLibrary ? t("library") : "")}
+          </div>
+          ${
+            (isPlaylists || (isQueue && drawer.maUrl)) && drawer.maUrl
+              ? html`<button
+                  class="hm-icon-btn hm-ma"
+                  aria-label=${t("openAssistant")}
+                  title=${t("openAssistant")}
+                  @click=${() => this._openAssistant()}
+                >
+                  ${icon("external", 15)}
+                </button>`
+              : nothing
+          }
           <button
             class="hm-icon-btn"
             aria-label=${t("close")}
@@ -8333,22 +9149,30 @@ class HaMusicCard extends LitElement {
           </button>
         </div>
         <div class="hm-drawer-body">
-          ${isQueue && drawer.note
-            ? html`<div class="hm-drawer-note">${drawer.note}</div>`
-            : nothing}
-          ${drawer.loading
-            ? html`<div class="hm-empty"><span class="hm-spinner"></span></div>`
-            : drawer.error
-              ? html`<div class="hm-empty">${drawer.error}</div>`
-              : drawer.items.length
-                ? this._renderDrawerItems(drawer.items, drawer.mode)
-                : html`<div class="hm-empty">
-                    ${isLibrary
-                      ? t("browseFailed")
-                      : isPlaylists
-                        ? t("playlistsEmpty")
-                        : t("queueEmpty")}
-                  </div>`}
+          ${
+            isQueue && drawer.note
+              ? html`<div class="hm-drawer-note">${drawer.note}</div>`
+              : nothing
+          }
+          ${
+            drawer.loading
+              ? html`<div class="hm-empty">
+                  <span class="hm-spinner"></span>
+                </div>`
+              : drawer.error
+                ? html`<div class="hm-empty">${drawer.error}</div>`
+                : drawer.items.length
+                  ? this._renderDrawerItems(drawer.items, drawer.mode)
+                  : html`<div class="hm-empty">
+                      ${
+                        isLibrary
+                          ? t("browseFailed")
+                          : isPlaylists
+                            ? t("playlistsEmpty")
+                            : t("queueEmpty")
+                      }
+                    </div>`
+          }
         </div>
       </div>
     `;
@@ -8374,7 +9198,9 @@ class HaMusicCard extends LitElement {
           </span>
           <span class="hm-list-text">
             <span class="hm-list-name">${item.title || "—"}</span>
-            <span class="hm-list-sub">${item.empty ? t("playlistUnavailable") : item.subtitle}</span>
+            <span class="hm-list-sub"
+              >${item.empty ? t("playlistUnavailable") : item.subtitle}</span
+            >
           </span>
           <span class="hm-list-tail">${icon("play", 14)}</span>
         </button>`;
@@ -8422,7 +9248,9 @@ class HaMusicCard extends LitElement {
           <span class="hm-list-name">${item.title || t("noTitle")}</span>
           <span class="hm-list-sub">${item.artist || item.album || ""}</span>
         </span>
-        <span class="hm-list-tail">${item.duration ? formatTime(item.duration) : ""}</span>
+        <span class="hm-list-tail"
+          >${item.duration ? formatTime(item.duration) : ""}</span
+        >
       </button>`;
     });
   }
@@ -8435,7 +9263,7 @@ class HaMusicCard extends LitElement {
       Object.keys(states).find(
         (id) =>
           id.startsWith("media_player.") &&
-          states[id]?.attributes?.supported_features !== undefined
+          states[id]?.attributes?.supported_features !== undefined,
       ) || "";
     return { entity, theme: DEFAULT_THEME };
   }
@@ -8461,7 +9289,6 @@ if (!customElements.get("ha-music")) {
   console.info(
     `%c HA-MUSIC %c v${CARD_VERSION} `,
     "background:#2ee6c5;color:#04121a;font-weight:700;border-radius:4px 0 0 4px",
-    "background:#7b5cff;color:#fff;border-radius:0 4px 4px 0"
+    "background:#7b5cff;color:#fff;border-radius:0 4px 4px 0",
   );
 }
-

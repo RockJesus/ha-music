@@ -3626,6 +3626,15 @@ class HaMusicCard extends LitElement {
     // 转移队列到 Web 后实体短暂 idle，不能在这段时间把 Web 胶囊移出配置，
     // 否则 Lovelace 重渲染会打断刚建立的 Web 播放连接。
     this._webEntityHoldUntil = Date.now() + 20000;
+    // 点击即切：先把界面落到 Web 播放器上。之前要等 play_media 确认（手机
+    // 上要等 1.5 秒以上）才切，这段时间定时器每次刷新都会把界面弹回上一个
+    // 播放器，用户就先看到「跳走」、非得再点一次才落到 Web 上。
+    const activeEntity = this._activeEntity;
+    if (entityId !== activeEntity) {
+      this._webReturnEntity = activeEntity;
+      this._switchEntity(entityId, true);
+      this._closePlayers();
+    }
     // 这个点击是用户手势：先把 AudioContext 建起来/恢复，再发播放命令。
     // 否则 MA 会把实体状态改成 playing，但浏览器音频上下文仍是 suspended，
     // 进度条会停在原处没有声音。
@@ -3634,7 +3643,6 @@ class HaMusicCard extends LitElement {
     } catch {
       // 忽略：后续播放命令仍会尝试，失败由卡片状态兜底。
     }
-    const activeEntity = this._activeEntity;
     const activeState = this._state(activeEntity);
     const activeAttrs = activeState?.attributes || {};
     const webState = this._state(entityId);
@@ -3683,10 +3691,8 @@ class HaMusicCard extends LitElement {
     this._localWebEntity = entityId;
     // 用户点“在本机播放”时也确保 Web 实体已在卡片列表里。
     this._syncLocalWebEntity(entityId);
-    if (entityId !== activeEntity) {
-      this._webReturnEntity = activeEntity;
-      this._switchEntity(entityId, true);
-    }
+    // 界面在点击瞬间就已经切过来了（见函数开头），这里不再重复切换：
+    // 否则 _webReturnEntity 会被覆盖成 Web 自己，断开后回不去原来的播放器。
     this._closePlayers();
   }
 
@@ -3771,6 +3777,7 @@ class HaMusicCard extends LitElement {
     return html`<div
       class="hm-player-row hm-web-player-row"
       data-current=${current ? "true" : "false"}
+      @click=${(event) => this._onWebRowClick(event)}
     >
       <div class="hm-player-main">
         <span class="hm-web-icon">${icon("speaker", 16)}</span>
@@ -4055,6 +4062,21 @@ class HaMusicCard extends LitElement {
       }
     }
     return "";
+  }
+
+  _onPlayerRowClick(event, player) {
+    // 行内右侧是一组操作按钮，点它们不能顺带把播放器切成当前。
+    if (event?.target?.closest?.(".hm-player-actions")) return;
+    this._selectMaPlayer(player);
+  }
+
+  _onWebRowClick(event) {
+    if (event?.target?.closest?.(".hm-player-actions")) return;
+    if (!this._webEntity) {
+      this._notify(translator(this._hass?.language)("webPlayerWaitEntity"));
+      return;
+    }
+    this._playOnWebPlayer();
   }
 
   _selectMaPlayer(player) {
@@ -7900,6 +7922,8 @@ class HaMusicCard extends LitElement {
                           return html`<div
                             class="hm-player-row"
                             data-current=${isLeader ? "true" : "false"}
+                            @click=${(event) =>
+                              this._onPlayerRowClick(event, player)}
                           >
                             <div class="hm-player-main">
                               <span

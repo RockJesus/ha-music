@@ -3438,9 +3438,15 @@ class HaMusicCard extends LitElement {
         pairing_token: pairingToken || "",
         name: this._webName,
       });
-      this._webExposeError = result?.errors?.length
-        ? String(result.errors[0]).slice(0, 120)
-        : "";
+      // pair 失败但实体已经出来了（MA 对已授权客户端会返回 500）属于噪声，
+      // 只要拿到 entity_id 就不能显示成「注册失败」。
+      const hardErrors = (
+        Array.isArray(result?.errors) ? result.errors : []
+      ).filter((item) => !String(item).startsWith("pair:"));
+      this._webExposeError =
+        !result?.entity_id && hardErrors.length
+          ? String(hardErrors[0]).slice(0, 120)
+          : "";
       // 集成回传的 available 才是 MA 侧真实状态；player_offline 说明这次
       // 会话在 MA 眼里已经断了（iOS 后台挂起、WSS 被掐都会这样）。
       this._webSessionDead =
@@ -3614,13 +3620,17 @@ class HaMusicCard extends LitElement {
 
   async _playOnWebPlayer() {
     const player = this._findWebPlayer();
-    if (!player) {
-      this._notify(translator(this._hass?.language)("webPlayerWaitEntity"));
-      return;
-    }
-    const entityId = this._entityForMaPlayer(player);
+    // 列表没拉到时用已知的 Web 实体兜底：这条会话本来就是本机自己的，
+    // 没必要为了一个 MA 列表项拒掉点击。
+    const entityId = player
+      ? this._entityForMaPlayer(player)
+      : this._webEntity || "";
     if (!entityId) {
-      this._notify(translator(this._hass?.language)("deviceUnavailable"));
+      this._notify(
+        translator(this._hass?.language)(
+          player ? "deviceUnavailable" : "webPlayerWaitEntity",
+        ),
+      );
       return;
     }
     // 转移队列到 Web 后实体短暂 idle，不能在这段时间把 Web 胶囊移出配置，
@@ -3686,7 +3696,7 @@ class HaMusicCard extends LitElement {
     if (!started) return;
     // 播放已确认，过渡保护结束：之后暂停/停止应立即按真实状态显隐胶囊。
     this._webEntityHoldUntil = 0;
-    this._webPlayerId = player.player_id;
+    if (player?.player_id) this._webPlayerId = player.player_id;
     this._webEntity = entityId;
     this._localWebEntity = entityId;
     // 用户点“在本机播放”时也确保 Web 实体已在卡片列表里。
@@ -3772,8 +3782,14 @@ class HaMusicCard extends LitElement {
     const current = Boolean(
       this._webEntity && this._activeEntity === this._webEntity,
     );
+    // MA 的播放器列表是打开面板时才拉的；这之前 _findWebPlayer 会返回
+    // null，界面就会把「在此播放」换成「重试」，点行也没反应。已有 Web
+    // 实体时直接认为可播，列表只用来做后面的细节同步。
     const canPlay =
-      connected && Boolean(this._entityForMaPlayer(this._findWebPlayer()));
+      connected &&
+      Boolean(
+        this._webEntity || this._entityForMaPlayer(this._findWebPlayer()),
+      );
     return html`<div
       class="hm-player-row hm-web-player-row"
       data-current=${current ? "true" : "false"}
@@ -4072,7 +4088,7 @@ class HaMusicCard extends LitElement {
 
   _onWebRowClick(event) {
     if (event?.target?.closest?.(".hm-player-actions")) return;
-    if (!this._webEntity) {
+    if (!this._webEntity && !this._findWebPlayer()) {
       this._notify(translator(this._hass?.language)("webPlayerWaitEntity"));
       return;
     }

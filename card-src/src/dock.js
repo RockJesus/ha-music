@@ -43,8 +43,14 @@ function applyMiniTheme(node, themeKey) {
   node.dataset.theme = key;
   node.style.setProperty("--hm-accent", theme.accent[0]);
   node.style.setProperty("--hm-accent-2", theme.accent[1]);
-  node.style.setProperty("--hm-accent-rgb", colorTriplet(theme.accent[0], "46,230,197"));
-  node.style.setProperty("--hm-accent-2-rgb", colorTriplet(theme.accent[1], "123,92,255"));
+  node.style.setProperty(
+    "--hm-accent-rgb",
+    colorTriplet(theme.accent[0], "46,230,197"),
+  );
+  node.style.setProperty(
+    "--hm-accent-2-rgb",
+    colorTriplet(theme.accent[1], "123,92,255"),
+  );
   node.style.setProperty("--hm-base-rgb", colorTriplet(theme.base, "5,10,18"));
   node.style.setProperty("--hm-glow", String(theme.glow ?? 1));
   node.dataset.hmThemeReady = "1";
@@ -55,7 +61,9 @@ function loadDockPositions() {
     const raw = window.localStorage.getItem(POS_KEY);
     if (!raw) return {};
     const value = JSON.parse(raw);
-    return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+    return value && typeof value === "object" && !Array.isArray(value)
+      ? value
+      : {};
   } catch {
     return {};
   }
@@ -80,12 +88,17 @@ const PAUSE_ICON = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden=
 const UP_ICON = `<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path d="M6.7 14.7L12 9.4l5.3 5.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const DOWN_ICON = `<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path d="M6.7 9.3L12 14.6l5.3-5.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
-
 const TOP_BAR_TAGS = new Set(["HA-TOP-APP-BAR-FIXED", "HA-TOP-APP-BAR"]);
 const SIDEBAR_TAGS = new Set(["HA-SIDEBAR", "ASIDE"]);
 
 function isUsableRect(rect, minW = 1, minH = 1) {
-  return Boolean(rect && rect.width >= minW && rect.height >= minH && rect.bottom > 0 && rect.right > 0);
+  return Boolean(
+    rect &&
+    rect.width >= minW &&
+    rect.height >= minH &&
+    rect.bottom > 0 &&
+    rect.right > 0,
+  );
 }
 
 function collectDeep(root, predicate, out, depth = 0) {
@@ -97,7 +110,8 @@ function collectDeep(root, predicate, out, depth = 0) {
     } catch {
       /* 忽略单个节点的异常 */
     }
-    if (node.shadowRoot) collectDeep(node.shadowRoot, predicate, out, depth + 1);
+    if (node.shadowRoot)
+      collectDeep(node.shadowRoot, predicate, out, depth + 1);
   }
 }
 
@@ -114,7 +128,14 @@ function visibleTagRect(tags) {
     const rect = node.getBoundingClientRect();
     if (!isUsableRect(rect, 24, 24)) continue;
     if (!best || rect.width * rect.height > best.width * best.height) {
-      best = { left: rect.left, top: rect.top, width: rect.width, height: rect.height, right: rect.right, bottom: rect.bottom };
+      best = {
+        left: rect.left,
+        top: rect.top,
+        width: rect.width,
+        height: rect.height,
+        right: rect.right,
+        bottom: rect.bottom,
+      };
     }
   }
   return best;
@@ -126,7 +147,8 @@ export function findTopBarRect() {
   const bars = deepMatches((node) => {
     if (node.tagName === "BODY" || node.tagName === "HTML") return false;
     const rect = node.getBoundingClientRect();
-    if (!isUsableRect(rect, 200, 36) || rect.top > 8 || rect.height > 150) return false;
+    if (!isUsableRect(rect, 200, 36) || rect.top > 8 || rect.height > 150)
+      return false;
     return (
       node.classList?.contains("top-app-bar") ||
       node.classList?.contains("app-header") ||
@@ -140,7 +162,14 @@ export function findTopBarRect() {
     // ha-top-app-bar-fixed 宿主本身是 100vh，优先取它内部的 .top-app-bar。
     if (rect.height > 150) continue;
     if (!best || rect.width * rect.height > best.width * best.height) {
-      best = { left: rect.left, top: rect.top, width: rect.width, height: rect.height, right: rect.right, bottom: rect.bottom };
+      best = {
+        left: rect.left,
+        top: rect.top,
+        width: rect.width,
+        height: rect.height,
+        right: rect.right,
+        bottom: rect.bottom,
+      };
     }
   }
   if (best) return best;
@@ -149,14 +178,23 @@ export function findTopBarRect() {
   const headers = deepMatches((node) => {
     if (node.tagName === "BODY" || node.tagName === "HTML") return false;
     const rect = node.getBoundingClientRect();
-    if (!isUsableRect(rect, 240, 36) || rect.top > 8 || rect.height > 92) return false;
-    const name = `${node.tagName} ${node.id} ${node.className || ""}`.toLowerCase();
+    if (!isUsableRect(rect, 240, 36) || rect.top > 8 || rect.height > 92)
+      return false;
+    const name =
+      `${node.tagName} ${node.id} ${node.className || ""}`.toLowerCase();
     return /top-app-bar|app-header|navbar|\bheader\b/.test(name);
   });
   for (const node of headers) {
     const rect = node.getBoundingClientRect();
     if (rect.height <= 92) {
-      return { left: rect.left, top: rect.top, width: rect.width, height: rect.height, right: rect.right, bottom: rect.bottom };
+      return {
+        left: rect.left,
+        top: rect.top,
+        width: rect.width,
+        height: rect.height,
+        right: rect.right,
+        bottom: rect.bottom,
+      };
     }
   }
   return null;
@@ -168,9 +206,12 @@ export function findTopBarAddRect(bounds) {
     if (node.tagName === "BODY" || node.tagName === "HTML") return false;
     if (typeof node.getBoundingClientRect !== "function") return false;
     const rect = node.getBoundingClientRect();
-    if (!isUsableRect(rect, 16, 16) || rect.width > 88 || rect.height > 64) return false;
-    if (rect.left < bounds.left - 2 || rect.right > bounds.right + 2) return false;
-    if (rect.top < bounds.top - 4 || rect.bottom > bounds.bottom + 4) return false;
+    if (!isUsableRect(rect, 16, 16) || rect.width > 88 || rect.height > 64)
+      return false;
+    if (rect.left < bounds.left - 2 || rect.right > bounds.right + 2)
+      return false;
+    if (rect.top < bounds.top - 4 || rect.bottom > bounds.bottom + 4)
+      return false;
     const name = [
       node.getAttribute?.("aria-label"),
       node.getAttribute?.("title"),
@@ -188,7 +229,11 @@ export function findTopBarAddRect(bounds) {
   for (const node of found) {
     const rect = node.getBoundingClientRect();
     const area = rect.width * rect.height;
-    if (!best || area > best.area || (area === best.area && rect.right > best.rect.right)) {
+    if (
+      !best ||
+      area > best.area ||
+      (area === best.area && rect.right > best.rect.right)
+    ) {
       best = { rect, area };
     }
   }
@@ -201,8 +246,14 @@ function findSidebarSettingsRect(bounds) {
     if (node.tagName === "BODY" || node.tagName === "HTML") return false;
     if (typeof node.getBoundingClientRect !== "function") return false;
     const rect = node.getBoundingClientRect();
-    if (!isUsableRect(rect, 16, 16) || rect.height > 72 || rect.width > bounds.width + 2) return false;
-    if (rect.left < bounds.left - 2 || rect.right > bounds.right + 2) return false;
+    if (
+      !isUsableRect(rect, 16, 16) ||
+      rect.height > 72 ||
+      rect.width > bounds.width + 2
+    )
+      return false;
+    if (rect.left < bounds.left - 2 || rect.right > bounds.right + 2)
+      return false;
     if (rect.top < bounds.top || rect.bottom > bounds.bottom + 2) return false;
     if (rect.top < bounds.top + bounds.height * 0.45) return false;
     const name = [
@@ -233,14 +284,22 @@ function findSidebarRect() {
     if (node.tagName === "BODY" || node.tagName === "HTML") return false;
     const rect = node.getBoundingClientRect();
     if (!isUsableRect(rect, 40, 240) || rect.left > 8) return false;
-    const name = `${node.tagName} ${node.id} ${node.className || ""}`.toLowerCase();
+    const name =
+      `${node.tagName} ${node.id} ${node.className || ""}`.toLowerCase();
     return /sidebar|navigation|nav-drawer/.test(name);
   });
   let best = null;
   for (const node of found) {
     const rect = node.getBoundingClientRect();
     if (!best || rect.height > best.height) {
-      best = { left: rect.left, top: rect.top, width: rect.width, height: rect.height, right: rect.right, bottom: rect.bottom };
+      best = {
+        left: rect.left,
+        top: rect.top,
+        width: rect.width,
+        height: rect.height,
+        right: rect.right,
+        bottom: rect.bottom,
+      };
     }
   }
   return best;
@@ -250,7 +309,8 @@ function findTopBarNode() {
   const bars = deepMatches((node) => {
     if (node.tagName === "BODY" || node.tagName === "HTML") return false;
     const rect = node.getBoundingClientRect();
-    if (!isUsableRect(rect, 200, 36) || rect.top > 8 || rect.height > 150) return false;
+    if (!isUsableRect(rect, 200, 36) || rect.top > 8 || rect.height > 150)
+      return false;
     return (
       node.classList?.contains("top-app-bar") ||
       node.classList?.contains("app-header") ||
@@ -275,7 +335,8 @@ function findSidebarNode() {
   for (const node of found) {
     const rect = node.getBoundingClientRect();
     if (!isUsableRect(rect, 24, 120)) continue;
-    if (!best || rect.height > best.height) best = { node, height: rect.height };
+    if (!best || rect.height > best.height)
+      best = { node, height: rect.height };
   }
   return best?.node || null;
 }
@@ -300,7 +361,14 @@ function getDockBounds(mode) {
     const side = findSidebarRect();
     if (side) return side;
     const top = findTopBarRect()?.height || 56;
-    return { left: 0, top, width: 256, height: Math.max(240, vh - top), right: 256, bottom: vh };
+    return {
+      left: 0,
+      top,
+      width: 256,
+      height: Math.max(240, vh - top),
+      right: 256,
+      bottom: vh,
+    };
   }
   return null;
 }
@@ -317,7 +385,13 @@ function getFabConstraints() {
   return { vw, vh, minX, minY };
 }
 
-function clampFabPosition(x, y, width, height, constraints = getFabConstraints()) {
+function clampFabPosition(
+  x,
+  y,
+  width,
+  height,
+  constraints = getFabConstraints(),
+) {
   const { vw, vh, minX, minY } = constraints;
   const maxX = Math.max(minX, vw - width - FAB_GAP);
   const maxY = Math.max(minY, vh - height - FAB_GAP);
@@ -883,11 +957,22 @@ export function normalizeDockModes(value) {
   if (value === undefined || value === null) return [...MODES];
   if (value === true || value === "1") return ["top"];
   if (Array.isArray(value)) {
-    return [...new Set(value.map((item) => String(item)).filter((item) => MODES.has(item)))];
+    return [
+      ...new Set(
+        value.map((item) => String(item)).filter((item) => MODES.has(item)),
+      ),
+    ];
   }
   if (typeof value !== "string" || !value || value === "none") return [];
   if (value.includes(",")) {
-    return [...new Set(value.split(",").map((item) => item.trim()).filter((item) => MODES.has(item)))];
+    return [
+      ...new Set(
+        value
+          .split(",")
+          .map((item) => item.trim())
+          .filter((item) => MODES.has(item)),
+      ),
+    ];
   }
   return MODES.has(value) ? [value] : [];
 }
@@ -897,7 +982,9 @@ function normalizeMode(value) {
 }
 
 function normalizeEntity(value) {
-  return typeof value === "string" && value.startsWith("media_player.") ? value : "";
+  return typeof value === "string" && value.startsWith("media_player.")
+    ? value
+    : "";
 }
 
 export function normalizeDockEntities(value) {
@@ -933,7 +1020,8 @@ export function loadDockPref() {
     const updated = Number(pref?.updated) || 0;
     const disabled = pref?.disabled === true;
     const legacyEntity = normalizeEntity(pref?.entity);
-    if (legacyEntity && modes[0] && !entities[modes[0]]) entities[modes[0]] = legacyEntity;
+    if (legacyEntity && modes[0] && !entities[modes[0]])
+      entities[modes[0]] = legacyEntity;
     const cleanModes = modes.filter((mode) => entities[mode] || follow[mode]);
     if (!cleanModes.length) {
       // 显式停用是一个全局状态：没有它，其他仪表盘里旧卡片的本地 dock 配置
@@ -941,7 +1029,14 @@ export function loadDockPref() {
       if (!disabled) return null;
       return { modes: [], entities, themes, follow, disabled: true, updated };
     }
-    return { modes: cleanModes, entities, themes, follow, disabled: false, updated };
+    return {
+      modes: cleanModes,
+      entities,
+      themes,
+      follow,
+      disabled: false,
+      updated,
+    };
   } catch {
     return null;
   }
@@ -953,9 +1048,11 @@ function dockPrefKey(pref) {
   const themes = normalizeDockThemes(pref?.themes);
   const follow = normalizeDockFollow(pref?.follow);
   const sortedEntities = {};
-  for (const mode of Object.keys(entities).sort()) sortedEntities[mode] = entities[mode];
+  for (const mode of Object.keys(entities).sort())
+    sortedEntities[mode] = entities[mode];
   const sortedThemes = {};
-  for (const mode of Object.keys(themes).sort()) sortedThemes[mode] = themes[mode];
+  for (const mode of Object.keys(themes).sort())
+    sortedThemes[mode] = themes[mode];
   return JSON.stringify({
     modes,
     entities: sortedEntities,
@@ -982,7 +1079,8 @@ export function saveDockPref(input = {}) {
     const follow = normalizeDockFollow(input.follow);
     const updated = Number(input.updated) || Date.now();
     const legacyEntity = normalizeEntity(input.entity);
-    if (legacyEntity && modes[0] && !entities[modes[0]]) entities[modes[0]] = legacyEntity;
+    if (legacyEntity && modes[0] && !entities[modes[0]])
+      entities[modes[0]] = legacyEntity;
     const cleanModes = modes.filter((mode) => entities[mode] || follow[mode]);
     const next =
       cleanModes.length > 0
@@ -1068,7 +1166,8 @@ export function uninstallDock(mode) {
 }
 
 export function installDocks(inputs = []) {
-  if (typeof window === "undefined" || typeof document === "undefined") return [];
+  if (typeof window === "undefined" || typeof document === "undefined")
+    return [];
   const configs = [];
   for (const input of Array.isArray(inputs) ? inputs : [inputs]) {
     const mode = normalizeMode(input?.mode);
@@ -1086,10 +1185,13 @@ export function installDocks(inputs = []) {
     return [];
   }
   if (!document.body) {
-    document.addEventListener("DOMContentLoaded", () => installDocks(configs), { once: true });
+    document.addEventListener("DOMContentLoaded", () => installDocks(configs), {
+      once: true,
+    });
     return [];
   }
-  const docks = window.__haMusicDocks instanceof Map ? window.__haMusicDocks : new Map();
+  const docks =
+    window.__haMusicDocks instanceof Map ? window.__haMusicDocks : new Map();
   const desired = new Map(configs.map((config) => [config.mode, config]));
   for (const [mode, node] of docks) {
     if (!desired.has(mode)) {
@@ -1172,7 +1274,8 @@ class HaMusicMini extends HTMLElement {
     const entity = normalizeEntity(config.entity);
     const theme = normalizeTheme(config.theme);
     const changedMode = mode !== this._mode;
-    const identityChanged = changedMode || entity !== this._entity || theme !== this._theme;
+    const identityChanged =
+      changedMode || entity !== this._entity || theme !== this._theme;
     this._mode = mode;
     this._theme = theme;
     if (changedMode) {
@@ -1370,7 +1473,8 @@ class HaMusicMini extends HTMLElement {
   }
 
   _stateLabel(state) {
-    const zh = !this._hass?.language || String(this._hass.language).startsWith("zh");
+    const zh =
+      !this._hass?.language || String(this._hass.language).startsWith("zh");
     const labels = {
       playing: zh ? "播放中" : "Playing",
       paused: zh ? "已暂停" : "Paused",
@@ -1384,7 +1488,15 @@ class HaMusicMini extends HTMLElement {
 
   _clearDockInlineStyles() {
     if (!this._mini) return;
-    for (const prop of ["left", "top", "right", "bottom", "width", "height", "max-height"]) {
+    for (const prop of [
+      "left",
+      "top",
+      "right",
+      "bottom",
+      "width",
+      "height",
+      "max-height",
+    ]) {
       this._mini.style.removeProperty(prop);
     }
     this._mini.style.removeProperty("--hm-sidebar-compact-size");
@@ -1451,7 +1563,9 @@ class HaMusicMini extends HTMLElement {
         const x = mobile
           ? bounds.left + margin
           : clampNumber(
-              pos && Number.isFinite(pos.x) ? pos.x * window.innerWidth : defaultX,
+              pos && Number.isFinite(pos.x)
+                ? pos.x * window.innerWidth
+                : defaultX,
               bounds.left + margin,
               bounds.right - size - margin,
             );
@@ -1472,13 +1586,13 @@ class HaMusicMini extends HTMLElement {
       delete mini.dataset.compact;
       const addRect = findTopBarAddRect(bounds);
       // 顶栏默认贴在 + 号左侧；识别不到时给右侧 HA 操作区留出约 190px。
-      const defaultX = addRect
-        ? addRect.left - 8 - w
-        : bounds.right - w - 190;
+      const defaultX = addRect ? addRect.left - 8 - w : bounds.right - w - 190;
       const x = mobile
         ? bounds.left + margin
         : clampNumber(
-            pos && Number.isFinite(pos.x) ? pos.x * window.innerWidth : defaultX,
+            pos && Number.isFinite(pos.x)
+              ? pos.x * window.innerWidth
+              : defaultX,
             bounds.left + margin,
             bounds.right - w - margin,
           );
@@ -1492,7 +1606,9 @@ class HaMusicMini extends HTMLElement {
     // 侧边栏：宽度贴合侧栏，X 固定，只允许上下移动，不能进入主内容区。
     const w = Math.round(Math.max(56, Math.min(236, bounds.width - 16)));
     const compact = w < 170;
-    const compactSize = Math.round(Math.max(40, Math.min(56, bounds.width - 4)));
+    const compactSize = Math.round(
+      Math.max(40, Math.min(56, bounds.width - 4)),
+    );
     const foldedSize = compact ? compactSize : 56;
     if (this._folded) {
       mini.style.width = `${foldedSize}px`;
@@ -1516,7 +1632,9 @@ class HaMusicMini extends HTMLElement {
     mini.style.left = `${left}px`;
     mini.style.right = "auto";
     mini.style.bottom = "auto";
-    const height = this._folded ? foldedSize : (mini.getBoundingClientRect().height || 58);
+    const height = this._folded
+      ? foldedSize
+      : mini.getBoundingClientRect().height || 58;
     const settingsRect = findSidebarSettingsRect(bounds);
     const defaultY = settingsRect
       ? settingsRect.top - 8 - height
@@ -1571,11 +1689,19 @@ class HaMusicMini extends HTMLElement {
       this._pressTimer = null;
       if (this._press) this._beginDrag();
     }, 360);
-    // 长按不放（1.1 秒且没有移动）直接关闭这个悬浮播放器；
+    // 长按不放（1.1 秒且没有移动）不再直接关掉，先弹确认气泡；
     // 一旦开始拖动或松手就取消，不影响原来的拖动操作。
     this._closeTimer = window.setTimeout(() => {
       this._closeTimer = 0;
-      if (this._press && !this._press.moved) this._removeSelf();
+      if (!this._press || this._press.moved) return;
+      const { x, y } = this._press;
+      this._releasePointer();
+      this._clearPress();
+      this._dragging = false;
+      this._drag = null;
+      if (this._mini) delete this._mini.dataset.dragging;
+      this._suppressClick = true;
+      this._showRemoveMenu({ clientX: x, clientY: y });
     }, 1100);
   }
 
@@ -1591,7 +1717,8 @@ class HaMusicMini extends HTMLElement {
       height: rect.height,
       x: this._press.x,
       y: this._press.y,
-      bounds: this._mode === "fab" ? getFabConstraints() : getDockBounds(this._mode),
+      bounds:
+        this._mode === "fab" ? getFabConstraints() : getDockBounds(this._mode),
     };
     this._mini.dataset.dragging = "true";
     this._mini.style.left = `${rect.left}px`;
@@ -1725,7 +1852,8 @@ class HaMusicMini extends HTMLElement {
   }
 
   _dockModeLabel() {
-    const zh = !this._hass?.language || String(this._hass.language).startsWith("zh");
+    const zh =
+      !this._hass?.language || String(this._hass.language).startsWith("zh");
     const labels = zh
       ? { top: "顶栏", sidebar: "侧边栏", fab: "自由播放器" }
       : { top: "top bar", sidebar: "sidebar", fab: "free player" };
@@ -1734,7 +1862,8 @@ class HaMusicMini extends HTMLElement {
 
   _showRemoveMenu(event) {
     this._closeRemoveMenu();
-    const zh = !this._hass?.language || String(this._hass.language).startsWith("zh");
+    const zh =
+      !this._hass?.language || String(this._hass.language).startsWith("zh");
     const x = Number(event?.clientX) || 0;
     const y = Number(event?.clientY) || 0;
     const bubble = document.createElement("div");
@@ -1882,17 +2011,23 @@ class HaMusicMini extends HTMLElement {
         left = x - rect.width - gap;
         arrow = x - left - 12;
       }
-      left = Math.max(margin, Math.min(left, window.innerWidth - rect.width - margin));
+      left = Math.max(
+        margin,
+        Math.min(left, window.innerWidth - rect.width - margin),
+      );
       if (top + rect.height > window.innerHeight - margin) {
         top = y - rect.height - gap;
         bubble.classList.add("is-above");
       }
-      top = Math.max(margin, Math.min(top, window.innerHeight - rect.height - margin));
+      top = Math.max(
+        margin,
+        Math.min(top, window.innerHeight - rect.height - margin),
+      );
       bubble.style.left = `${Math.round(left)}px`;
       bubble.style.top = `${Math.round(top)}px`;
       bubble.style.setProperty(
         "--arrow-x",
-        `${Math.round(Math.max(14, Math.min(rect.width - 24, arrow)))}px`
+        `${Math.round(Math.max(14, Math.min(rect.width - 24, arrow)))}px`,
       );
     };
     place();
@@ -1904,7 +2039,10 @@ class HaMusicMini extends HTMLElement {
     this._removeMenu = null;
     if (!menu) return;
     try {
-      if (typeof menu.hidePopover === "function" && menu.matches?.(":popover-open")) {
+      if (
+        typeof menu.hidePopover === "function" &&
+        menu.matches?.(":popover-open")
+      ) {
         menu.hidePopover();
       }
     } catch {
@@ -1928,7 +2066,7 @@ class HaMusicMini extends HTMLElement {
       window.dispatchEvent(
         new CustomEvent(DOCK_REMOVE_EVENT, {
           detail: { mode, entity: this._entity },
-        })
+        }),
       );
     } catch {
       /* ignore */
@@ -1939,9 +2077,11 @@ class HaMusicMini extends HTMLElement {
   _sync() {
     if (!this._mini) return;
     applyMiniTheme(this._mini, this._theme);
-    if (this._mini.dataset.mode !== this._mode) this._mini.dataset.mode = this._mode;
+    if (this._mini.dataset.mode !== this._mode)
+      this._mini.dataset.mode = this._mode;
     const folded = this._mode !== "fab" && this._folded ? "true" : "false";
-    if (this._mini.dataset.folded !== folded) this._mini.dataset.folded = folded;
+    if (this._mini.dataset.folded !== folded)
+      this._mini.dataset.folded = folded;
     if (this._mode === "fab") {
       const open = this._open ? "true" : "false";
       if (this._mini.dataset.open !== open) this._mini.dataset.open = open;
@@ -1950,9 +2090,12 @@ class HaMusicMini extends HTMLElement {
       this._clockKey = "";
       this._clockAt = 0;
       this._clockBase = 0;
-      if (this._mini.dataset.playing !== "false") this._mini.dataset.playing = "false";
-      if (this._title.textContent !== "选择播放器") this._title.textContent = "选择播放器";
-      if (this._sub.textContent !== "在卡片编辑器中选择位置") this._sub.textContent = "在卡片编辑器中选择位置";
+      if (this._mini.dataset.playing !== "false")
+        this._mini.dataset.playing = "false";
+      if (this._title.textContent !== "选择播放器")
+        this._title.textContent = "选择播放器";
+      if (this._sub.textContent !== "在卡片编辑器中选择位置")
+        this._sub.textContent = "在卡片编辑器中选择位置";
       this._setDisabled(true);
       this._progress.style.width = "0%";
       this._setArt(null);
@@ -1967,9 +2110,11 @@ class HaMusicMini extends HTMLElement {
       !state || state.state === "unavailable" || state.state === "unknown";
     if (unavailable) {
       const label = state?.attributes?.friendly_name || this._entity;
-      if (this._mini.dataset.playing !== "false") this._mini.dataset.playing = "false";
+      if (this._mini.dataset.playing !== "false")
+        this._mini.dataset.playing = "false";
       if (this._title.textContent !== label) this._title.textContent = label;
-      if (this._sub.textContent !== "实体不可用") this._sub.textContent = "实体不可用";
+      if (this._sub.textContent !== "实体不可用")
+        this._sub.textContent = "实体不可用";
       this._setDisabled(true);
       this._progress.style.width = "0%";
       // 不可用/实体缺失一律显示主题化默认封面，避免残留上一首封面。
@@ -2008,7 +2153,10 @@ class HaMusicMini extends HTMLElement {
     if (this._disc) {
       const expanded = this._open ? "true" : "false";
       if (this._disc.getAttribute("aria-expanded") !== expanded) {
-        this._disc.setAttribute("aria-label", this._open ? "收起播放器" : "展开播放器");
+        this._disc.setAttribute(
+          "aria-label",
+          this._open ? "收起播放器" : "展开播放器",
+        );
         this._disc.setAttribute("aria-expanded", expanded);
       }
     }
@@ -2018,13 +2166,16 @@ class HaMusicMini extends HTMLElement {
           title: a.media_title,
           artist: a.media_artist,
           album: a.media_album_name,
-        })
+        }),
     );
     syncCoverSpin(this._art, playing);
     const duration = Number(a.media_duration || 0);
     const position = this._displayPosition(playing, a, duration);
     this._syncFabEq(playing, a, position);
-    const percent = duration > 0 ? Math.min(100, Math.max(0, (position / duration) * 100)) : 0;
+    const percent =
+      duration > 0
+        ? Math.min(100, Math.max(0, (position / duration) * 100))
+        : 0;
     this._progress.style.width = `${percent}%`;
   }
 
@@ -2107,9 +2258,13 @@ class HaMusicMini extends HTMLElement {
       }
       try {
         const normalized = new URL(resolved, window.location.href).href;
-        if (this._art.getAttribute("src") !== normalized) this._art.src = normalized;
+        if (this._art.getAttribute("src") !== normalized)
+          this._art.src = normalized;
         if (this._fallback) this._fallback.style.display = "none";
-        this._mini?.style.setProperty("--fab-cover", `url(${JSON.stringify(normalized)})`);
+        this._mini?.style.setProperty(
+          "--fab-cover",
+          `url(${JSON.stringify(normalized)})`,
+        );
       } catch {
         this._clearArt();
       }
@@ -2136,7 +2291,10 @@ class HaMusicMini extends HTMLElement {
     this._mini.dataset.open = this._open ? "true" : "false";
     this._sync();
     if (this._disc) {
-      this._disc.setAttribute("aria-label", this._open ? "收起播放器" : "展开播放器");
+      this._disc.setAttribute(
+        "aria-label",
+        this._open ? "收起播放器" : "展开播放器",
+      );
       this._disc.setAttribute("aria-expanded", this._open ? "true" : "false");
     }
     window.setTimeout(() => this._applySavedPosition(), 340);
@@ -2153,7 +2311,11 @@ class HaMusicMini extends HTMLElement {
   }
 
   _handleClick(event) {
-    if (this._removeMenu && (event.composedPath?.() || []).includes(this._removeMenu)) return;
+    if (
+      this._removeMenu &&
+      (event.composedPath?.() || []).includes(this._removeMenu)
+    )
+      return;
     const button = event.target.closest?.("button[data-act]");
     if (button) {
       if (button.disabled) return;
@@ -2188,7 +2350,8 @@ class HaMusicMini extends HTMLElement {
     const result = this._hass.callService("media_player", service, {
       entity_id: this._entity,
     });
-    if (result?.catch) result.catch((error) => console.warn("ha-music mini player:", error));
+    if (result?.catch)
+      result.catch((error) => console.warn("ha-music mini player:", error));
   }
 }
 

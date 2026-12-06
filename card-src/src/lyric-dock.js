@@ -1,6 +1,11 @@
 // 全局歌词悬浮窗：只显示当前播放歌曲的一句歌词。
 // 由卡片安装/更新，跨仪表盘保持；主题跟随卡片当前主题，位置存在 localStorage。
-import { resolveHass, normalizeTheme, findTopBarRect, findTopBarAddRect } from "./dock.js";
+import {
+  resolveHass,
+  normalizeTheme,
+  findTopBarRect,
+  findTopBarAddRect,
+} from "./dock.js";
 import { THEMES, DEFAULT_THEME } from "./const.js";
 import { colorTriplet } from "./util.js";
 import { protocolMatches, protocolErrorText } from "./protocol.js";
@@ -22,7 +27,8 @@ function pickDockEntity(hass, preferred = "") {
   let bestScore = -Infinity;
   for (const [entityId, state] of Object.entries(states)) {
     if (!entityId.startsWith("media_player.")) continue;
-    if (!state || ["unavailable", "unknown", "off"].includes(state.state)) continue;
+    if (!state || ["unavailable", "unknown", "off"].includes(state.state))
+      continue;
     const attrs = state.attributes || {};
     const title = String(attrs.media_title || attrs.friendly_name || "");
     let score = 0;
@@ -37,7 +43,11 @@ function pickDockEntity(hass, preferred = "") {
     }
   }
   if (best) return best;
-  if (preferred && states[preferred] && states[preferred].attributes?.media_title) {
+  if (
+    preferred &&
+    states[preferred] &&
+    states[preferred].attributes?.media_title
+  ) {
     return preferred;
   }
   return "";
@@ -46,7 +56,8 @@ function pickDockEntity(hass, preferred = "") {
 // 与卡片歌词共用同一套播放时钟锚点。HA 的 media_position 可能落后于
 // media_position_updated_at，直接把它当作当前时刻会让悬浮歌词晚几秒。
 function positionAnchor(stamp, now = Date.now()) {
-  const parsed = typeof stamp === "number" ? stamp : Date.parse(String(stamp || ""));
+  const parsed =
+    typeof stamp === "number" ? stamp : Date.parse(String(stamp || ""));
   if (!Number.isFinite(parsed)) return now;
   return Math.min(parsed, now);
 }
@@ -56,7 +67,9 @@ function loadPositions() {
     const raw = window.localStorage.getItem(POS_KEY);
     if (!raw) return {};
     const value = JSON.parse(raw);
-    return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+    return value && typeof value === "object" && !Array.isArray(value)
+      ? value
+      : {};
   } catch {
     return {};
   }
@@ -80,7 +93,8 @@ export function loadLyricDockPref() {
     const raw = window.localStorage.getItem(PREF_KEY);
     if (!raw) return null;
     const value = JSON.parse(raw);
-    if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+    if (!value || typeof value !== "object" || Array.isArray(value))
+      return null;
     return {
       enabled: value.enabled === true,
       entity: typeof value.entity === "string" ? value.entity : "",
@@ -113,13 +127,18 @@ export function uninstallLyricDock() {
 }
 
 export function installLyricDock(options = {}) {
-  if (typeof window === "undefined" || typeof document === "undefined") return null;
+  if (typeof window === "undefined" || typeof document === "undefined")
+    return null;
   if (options.enabled === false) {
     uninstallLyricDock();
     return null;
   }
   if (!document.body) {
-    document.addEventListener("DOMContentLoaded", () => installLyricDock(options), { once: true });
+    document.addEventListener(
+      "DOMContentLoaded",
+      () => installLyricDock(options),
+      { once: true },
+    );
     return null;
   }
   let node = window.__haMusicLyricDock;
@@ -336,7 +355,9 @@ class HaMusicLyric extends HTMLElement {
     this.shadowRoot.addEventListener("pointerup", this._onPointerUp);
     this.shadowRoot.addEventListener("pointercancel", this._onPointerCancel);
     this.shadowRoot.addEventListener("contextmenu", this._onContextMenu);
-    this.shadowRoot.addEventListener("dragstart", (event) => event.preventDefault());
+    this.shadowRoot.addEventListener("dragstart", (event) =>
+      event.preventDefault(),
+    );
   }
 
   update(config = {}) {
@@ -356,7 +377,12 @@ class HaMusicLyric extends HTMLElement {
       Array.isArray(config.lines) &&
       (!this._auto || !config.entity || config.entity === this._entity)
     ) {
-      this._setLines(config.lines, config.trackKey, config.status, config.plain);
+      this._setLines(
+        config.lines,
+        config.trackKey,
+        config.status,
+        config.plain,
+      );
     }
     if (config.status && (!config.entity || config.entity === this._entity)) {
       this._status = config.status;
@@ -407,9 +433,18 @@ class HaMusicLyric extends HTMLElement {
     this._theme = key;
     this.style.setProperty("--hm-accent", theme.accent[0]);
     this.style.setProperty("--hm-accent-2", theme.accent[1]);
-    this.style.setProperty("--hm-accent-rgb", colorTriplet(theme.accent[0], "46,230,197"));
-    this.style.setProperty("--hm-accent-2-rgb", colorTriplet(theme.accent[1], "123,92,255"));
-    this.style.setProperty("--hm-base-rgb", colorTriplet(theme.base, "5,10,18"));
+    this.style.setProperty(
+      "--hm-accent-rgb",
+      colorTriplet(theme.accent[0], "46,230,197"),
+    );
+    this.style.setProperty(
+      "--hm-accent-2-rgb",
+      colorTriplet(theme.accent[1], "123,92,255"),
+    );
+    this.style.setProperty(
+      "--hm-base-rgb",
+      colorTriplet(theme.base, "5,10,18"),
+    );
     this.style.setProperty("--hm-glow", String(theme.glow ?? 1));
     this._pill.dataset.theme = key;
   }
@@ -477,7 +512,11 @@ class HaMusicLyric extends HTMLElement {
       return;
     }
     const subKey = `${this._entity}|${this._offset}`;
-    if (subKey === this._lyricsSubKey && (this._lyricsUnsub || this._lyricsPending)) return;
+    if (
+      subKey === this._lyricsSubKey &&
+      (this._lyricsUnsub || this._lyricsPending)
+    )
+      return;
     this._teardownLyrics();
     this._lyricsSubKey = subKey;
     this._lyricsPending = true;
@@ -506,8 +545,8 @@ class HaMusicLyric extends HTMLElement {
             entity_id: this._entity,
             offset: this._offset,
           },
-          { resubscribe: true }
-        )
+          { resubscribe: true },
+        ),
       )
         .then(handle)
         .catch(fail);
@@ -554,9 +593,10 @@ class HaMusicLyric extends HTMLElement {
         }))
       : [];
     this._plain = Array.isArray(event.plain) ? event.plain.map(String) : [];
-    this._status = event.status === "ready" && (this._lines.length || this._plain.length)
-      ? "ready"
-      : "none";
+    this._status =
+      event.status === "ready" && (this._lines.length || this._plain.length)
+        ? "ready"
+        : "none";
     this._linesKey = String(event.track_id || "");
     this._lyricsIndex = Number.isInteger(event.index) ? event.index : -1;
     this._lyricsProgress = Number(event.progress) || 0;
@@ -584,7 +624,9 @@ class HaMusicLyric extends HTMLElement {
     const positions = loadPositions();
     // 兼容早期误存成顶层 { x, y } 的格式。
     const pos =
-      positions.lyric && Number.isFinite(positions.lyric.x) && Number.isFinite(positions.lyric.y)
+      positions.lyric &&
+      Number.isFinite(positions.lyric.x) &&
+      Number.isFinite(positions.lyric.y)
         ? positions.lyric
         : Number.isFinite(positions.x) && Number.isFinite(positions.y)
           ? positions
@@ -608,8 +650,16 @@ class HaMusicLyric extends HTMLElement {
       x = clamp(pos.x * vw, 8, Math.max(8, vw - width - 8));
       y = clamp(pos.y * vh, 8, Math.max(8, vh - height - 8));
     } else if (topbar) {
-      x = clamp(defaultX, topbar.left + 8, Math.max(topbar.left + 8, topbar.right - width - 8));
-      y = clamp(defaultY, topbar.top + 2, Math.max(topbar.top + 2, topbar.bottom - height - 2));
+      x = clamp(
+        defaultX,
+        topbar.left + 8,
+        Math.max(topbar.left + 8, topbar.right - width - 8),
+      );
+      y = clamp(
+        defaultY,
+        topbar.top + 2,
+        Math.max(topbar.top + 2, topbar.bottom - height - 2),
+      );
     } else {
       x = clamp(defaultX, 8, Math.max(8, vw - width - 8));
       y = 16;
@@ -623,7 +673,7 @@ class HaMusicLyric extends HTMLElement {
     const rect = this._pill.getBoundingClientRect();
     savePosition(
       rect.left / Math.max(1, window.innerWidth),
-      rect.top / Math.max(1, window.innerHeight)
+      rect.top / Math.max(1, window.innerHeight),
     );
   }
 
@@ -642,10 +692,18 @@ class HaMusicLyric extends HTMLElement {
       this._pressTimer = null;
       if (this._press) this._beginDrag();
     }, HOLD_MS);
-    // 长按不放（1.1 秒且没有移动）直接关闭悬浮歌词；拖动或松手都会取消。
+    // 长按不放（1.1 秒且没有移动）不再直接关掉，先弹确认气泡；
+    // 拖动或松手都会取消。
     this._closeTimer = window.setTimeout(() => {
       this._closeTimer = 0;
-      if (this._press && !this._press.moved) this._removeSelf();
+      if (!this._press || this._press.moved) return;
+      const { x, y } = this._press;
+      this._releasePointer();
+      this._clearPress();
+      this._dragging = false;
+      this._drag = null;
+      if (this._pill) delete this._pill.dataset.dragging;
+      this._showMenu({ clientX: x, clientY: y });
     }, 1100);
   }
 
@@ -681,7 +739,8 @@ class HaMusicLyric extends HTMLElement {
 
   _showMenu(event) {
     this._closeMenu();
-    const zh = !this._hass?.language || String(this._hass.language).startsWith("zh");
+    const zh =
+      !this._hass?.language || String(this._hass.language).startsWith("zh");
     const x = Number(event?.clientX) || 0;
     const y = Number(event?.clientY) || 0;
     const bubble = document.createElement("div");
@@ -779,7 +838,8 @@ class HaMusicLyric extends HTMLElement {
     this._menu = bubble;
     // 不用 popover：部分 WebView / 旧内核里 showPopover 不生效，元素会停在 display:none。
     window.setTimeout(() => {
-      if (this._menu === bubble) document.addEventListener("pointerdown", this._onDocDown, true);
+      if (this._menu === bubble)
+        document.addEventListener("pointerdown", this._onDocDown, true);
     }, 0);
     const place = () => {
       if (!bubble.isConnected) return;
@@ -788,10 +848,18 @@ class HaMusicLyric extends HTMLElement {
       const margin = 8;
       let left = x + gap;
       let top = y + gap;
-      if (left + rect.width > window.innerWidth - margin) left = x - rect.width - gap;
-      left = Math.max(margin, Math.min(left, window.innerWidth - rect.width - margin));
-      if (top + rect.height > window.innerHeight - margin) top = y - rect.height - gap;
-      top = Math.max(margin, Math.min(top, window.innerHeight - rect.height - margin));
+      if (left + rect.width > window.innerWidth - margin)
+        left = x - rect.width - gap;
+      left = Math.max(
+        margin,
+        Math.min(left, window.innerWidth - rect.width - margin),
+      );
+      if (top + rect.height > window.innerHeight - margin)
+        top = y - rect.height - gap;
+      top = Math.max(
+        margin,
+        Math.min(top, window.innerHeight - rect.height - margin),
+      );
       bubble.style.left = `${Math.round(left)}px`;
       bubble.style.top = `${Math.round(top)}px`;
     };
@@ -817,7 +885,9 @@ class HaMusicLyric extends HTMLElement {
     });
     try {
       window.dispatchEvent(
-        new CustomEvent(LYRIC_DOCK_REMOVE_EVENT, { detail: { enabled: false } })
+        new CustomEvent(LYRIC_DOCK_REMOVE_EVENT, {
+          detail: { enabled: false },
+        }),
       );
     } catch {
       /* ignore */
@@ -844,8 +914,16 @@ class HaMusicLyric extends HTMLElement {
     event.preventDefault();
     const vw = window.innerWidth || 1;
     const vh = window.innerHeight || 1;
-    const x = clamp(this._drag.left + dx, 8, Math.max(8, vw - this._drag.width - 8));
-    const y = clamp(this._drag.top + dy, 8, Math.max(8, vh - this._drag.height - 8));
+    const x = clamp(
+      this._drag.left + dx,
+      8,
+      Math.max(8, vw - this._drag.width - 8),
+    );
+    const y = clamp(
+      this._drag.top + dy,
+      8,
+      Math.max(8, vh - this._drag.height - 8),
+    );
     this._pill.style.left = `${Math.round(x)}px`;
     this._pill.style.top = `${Math.round(y)}px`;
   }
@@ -899,6 +977,9 @@ class HaMusicLyric extends HTMLElement {
   }
 }
 
-if (typeof customElements !== "undefined" && !customElements.get("ha-music-lyric")) {
+if (
+  typeof customElements !== "undefined" &&
+  !customElements.get("ha-music-lyric")
+) {
   customElements.define("ha-music-lyric", HaMusicLyric);
 }

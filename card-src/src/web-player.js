@@ -1,4 +1,7 @@
-import { SendspinPlayer, loadSendspinClientIdentity } from "@sendspin/sendspin-js";
+import {
+  SendspinPlayer,
+  loadSendspinClientIdentity,
+} from "@sendspin/sendspin-js";
 
 const SYNC_DELAY_KEY = "sendspin_static_delay_v2";
 const VOLUME_KEY = "frontend.settings.sendspin_volume";
@@ -19,13 +22,13 @@ function cardStorage() {
     if (!raw) return null;
     return {
       getItem: (key) => raw.getItem(STORAGE_NAMESPACE + key),
-      setItem: (key, value) => raw.setItem(STORAGE_NAMESPACE + key, String(value)),
+      setItem: (key, value) =>
+        raw.setItem(STORAGE_NAMESPACE + key, String(value)),
     };
   } catch {
     return null;
   }
 }
-
 
 function detectPlatform() {
   const ua = navigator.userAgent || "";
@@ -130,16 +133,48 @@ export function webPlayerClientId() {
 }
 
 export class WebPlayer {
-  constructor({ url, name, version, onState, onPairing, onReconnected, onDelay }) {
+  constructor({
+    url,
+    name,
+    version,
+    onState,
+    onPairing,
+    onReconnected,
+    onDelay,
+  }) {
     this.url = url;
     this.name = name;
     this.version = version;
-    this.onState = onState;
-    this.onPairing = onPairing;
-    this.onReconnected = onReconnected;
-    this.onDelay = onDelay;
+    this.handlers = { onState, onPairing, onReconnected, onDelay };
     this.player = null;
     this.connected = false;
+  }
+
+  // 卡片卸载时会话不销毁，只把回调摘掉；新的卡片（比如切页面后重新挂载的
+  // 那张）再把回调接回来，播放不断。回调统一走 handlers 间接层，所以
+  // 换 owner 不需要重建 socket。
+  bind(handlers) {
+    this.handlers = handlers || {};
+  }
+
+  unbind() {
+    this.handlers = {};
+  }
+
+  get onState() {
+    return this.handlers?.onState;
+  }
+
+  get onPairing() {
+    return this.handlers?.onPairing;
+  }
+
+  get onReconnected() {
+    return this.handlers?.onReconnected;
+  }
+
+  get onDelay() {
+    return this.handlers?.onDelay;
   }
 
   async connect() {

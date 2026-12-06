@@ -76,6 +76,12 @@ import {
   webPlayerClientId,
   webPlayerName,
 } from "./web-player.js";
+import {
+  dropWebPlayer,
+  holdWebPlayer,
+  releaseWebPlayer,
+  takeWebPlayer,
+} from "./web-player-host.js";
 
 const MOBILE_MEDIA =
   "(pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 500px)";
@@ -623,7 +629,7 @@ class HaMusicCard extends LitElement {
       // 后台期间若被浏览器回收/网络掐断，回到前台时静默重建会话。
       if (this._webPlayer && !this._webPlayer.isConnected) {
         const keepEntity = this._webEntity || this._localWebEntity;
-        this._webPlayer.disconnect();
+        dropWebPlayer();
         this._webPlayer = null;
         this._webPlayerId = "";
         this._webPlayerState = null;
@@ -712,8 +718,12 @@ class HaMusicCard extends LitElement {
     this._webEntityTimer = null;
     if (this._localWebSyncTimer) clearTimeout(this._localWebSyncTimer);
     this._localWebSyncTimer = null;
-    this._webPlayer?.disconnect();
-    this._webPlayer = null;
+    if (this._webPlayer) {
+      // 切页面/换仪表盘会卸载卡片：会话留给全局宿主，音频不断，
+      // 回到音乐页时由 _adoptWebPlayer 接回去。
+      releaseWebPlayer(this);
+      this._webPlayer = null;
+    }
     if (this._seekSettleTimer) clearTimeout(this._seekSettleTimer);
     this._seekSettleTimer = null;
     this._ringSeeking = false;
@@ -3315,9 +3325,57 @@ class HaMusicCard extends LitElement {
       .catch(() => {});
   }
 
+  // 卡片被卸载/重挂时，回调会整体换人，session 不动。
+  _webHandlers() {
+    return {
+      onState: (state) => {
+        this._webPlayerState = state;
+      },
+      onPairing: () => {
+        // 握手中途服务端要求配对：直接走一次服务端注册（含 pair）
+        this._exposeWebPlayer({ auto: true, force: true }).catch((error) => {
+          console.warn("HA Music: web player pairing failed", error);
+        });
+      },
+      onDelay: (delayMs) => {
+        const next = Math.round(Number(delayMs) || 0);
+        if (next === this._webDelayMs) return;
+        this._webDelayMs = next;
+        this.requestUpdate();
+      },
+      onReconnected: () => {
+        // 配置保存/配对会让 MA 主动断开 socket，重连后补一次服务端注册即可
+        this._exposeWebPlayer({ auto: true }).catch(() => {});
+      },
+    };
+  }
+
+  // 切换页面后重新挂载：全局宿主里还留着上一条会话就接回来，
+  // 不重新开票、不重连 socket，音乐继续播。
+  _adoptWebPlayer() {
+    if (this._webPlayer) return false;
+    const player = takeWebPlayer();
+    if (!player) return false;
+    player.bind(this._webHandlers());
+    holdWebPlayer(player, {
+      name: player.name,
+      version: CARD_VERSION,
+      owner: this,
+    });
+    this._webPlayer = player;
+    this._webAutoStarted = true;
+    this._webAutoTries = 0;
+    this._webAutoFailed = false;
+    this._startWebHealthWatch();
+    this.requestUpdate();
+    this._exposeWebPlayer({ auto: true }).catch(() => {});
+    return true;
+  }
+
   async _connectWebPlayer(options = {}) {
     const auto = Boolean(options?.auto);
     if (this._webBusy || this._webPlayer?.connected) return;
+    if (this._adoptWebPlayer()) return;
     if (!auto) this._setWebAutoOff(false);
     this._webBusy = true;
     this._webAutoFailed = false;
@@ -3348,25 +3406,12 @@ class HaMusicCard extends LitElement {
         url,
         name: this._webName,
         version: CARD_VERSION,
-        onState: (state) => {
-          this._webPlayerState = state;
-        },
-        onPairing: () => {
-          // 握手中途服务端要求配对：直接走一次服务端注册（含 pair）
-          this._exposeWebPlayer({ auto: true, force: true }).catch((error) => {
-            console.warn("HA Music: web player pairing failed", error);
-          });
-        },
-        onDelay: (delayMs) => {
-          const next = Math.round(Number(delayMs) || 0);
-          if (next === this._webDelayMs) return;
-          this._webDelayMs = next;
-          this.requestUpdate();
-        },
-        onReconnected: () => {
-          // 配置保存/配对会让 MA 主动断开 socket，重连后补一次服务端注册即可
-          this._exposeWebPlayer({ auto: true }).catch(() => {});
-        },
+        ...this._webHandlers(),
+      });
+      holdWebPlayer(player, {
+        name: this._webName,
+        version: CARD_VERSION,
+        owner: this,
       });
       this._webPlayer = player;
       // The WebPlayer opens the Sendspin socket directly.  It deliberately
@@ -3400,7 +3445,7 @@ class HaMusicCard extends LitElement {
     } catch (error) {
       this._webBusy = false;
       this._webAutoStarted = false;
-      this._webPlayer?.disconnect();
+      dropWebPlayer();
       this._webPlayer = null;
       this._webAutoFailed = true;
       if (auto) {
@@ -3715,7 +3760,7 @@ class HaMusicCard extends LitElement {
     this._webExposeError = "";
     this._webSessionDead = false;
     const webEntity = this._webEntity || this._localWebEntity;
-    this._webPlayer?.disconnect();
+    dropWebPlayer();
     this._webPlayer = null;
     this._webPlayerId = "";
     this._webEntity = "";

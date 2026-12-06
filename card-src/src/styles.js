@@ -4971,6 +4971,14 @@ export const cardStyles = css`
     --hm-ring-pad: 110px;
   }
 
+  /* 手机面板：封面整块往下让一点，给环形音柱顶部腾出空间。
+     环带半径 = 封面半径 + band/2，band 由封面宽度决定；封面在剩余高度里
+     居中时，圆心到主区顶只剩几十像素，顶部音柱会被主区的 overflow 平切。
+     下移 18px 后整圈都能露出来，柱长和封面尺寸都不动。 */
+  .hm-card.hm-narrow-panel[data-panel="true"] .hm-cover-wrap {
+    translate: 0 18px;
+  }
+
   .hm-card.hm-narrow-panel[data-panel="true"] .hm-cover-wrap {
     width: 100%;
     height: auto;
@@ -5091,9 +5099,9 @@ export const cardStyles = css`
     /* 首列按「封面 + 环带外扩」给宽：环形音柱向封面外伸 band/2，
        这一格不放宽，右半圈就会压到标题/歌手文字上。
        文字列从这里往右站，标题不再贴着封面。 */
-    grid-template-columns: calc(
-        var(--hm-cover-size, 98px) + var(--hm-ring-band, 0px) * 0.5 + 8px
-      ) minmax(0, 1fr);
+    grid-template-columns:
+      calc(var(--hm-cover-size, 98px) + var(--hm-ring-band, 0px) * 0.5 + 8px)
+      minmax(0, 1fr);
     justify-items: stretch;
     text-align: left;
     align-items: center;

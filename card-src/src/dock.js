@@ -1868,7 +1868,9 @@ class HaMusicMini extends HTMLElement {
     const y = Number(event?.clientY) || 0;
     const bubble = document.createElement("div");
     bubble.className = "ha-music-dock-bubble";
-    bubble.setAttribute("popover", "auto");
+    // 不用 popover：长按弹窗之后手指一松就会派发 click，popover 的
+    // light-dismiss 会立刻把气泡收掉，用户根本来不及点「删除」。改成
+    // 普通 fixed 气泡，靠下面的 document pointerdown 自己关。
     bubble.setAttribute("role", "dialog");
     bubble.innerHTML = `
       <style>
@@ -1973,10 +1975,6 @@ class HaMusicMini extends HTMLElement {
     const remove = bubble.querySelector('[data-menu-action="remove"]');
     cancel.textContent = zh ? "取消" : "Cancel";
     remove.textContent = zh ? "删除" : "Remove";
-    const cleanup = () => {
-      if (this._removeMenu === bubble) this._removeMenu = null;
-      bubble.remove();
-    };
     cancel.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
@@ -1987,9 +1985,12 @@ class HaMusicMini extends HTMLElement {
       event.stopPropagation();
       this._removeSelf();
     });
-    bubble.addEventListener("toggle", (event) => {
-      if (event.newState === "closed") cleanup();
-    });
+    // 长按那一次 pointerup 已经过去，这里再挂监听不会自己把自己关掉。
+    window.setTimeout(() => {
+      if (this._removeMenu === bubble) {
+        document.addEventListener("pointerdown", this._onRemoveMenuDown, true);
+      }
+    }, 0);
     bubble.addEventListener("click", (event) => {
       event.stopPropagation();
     });
@@ -1997,8 +1998,7 @@ class HaMusicMini extends HTMLElement {
     bubble.style.top = `${Math.round(y + 10)}px`;
     document.body.appendChild(bubble);
     this._removeMenu = bubble;
-    if (typeof bubble.showPopover === "function") bubble.showPopover();
-    else bubble.style.display = "block";
+    bubble.style.display = "block";
     const place = () => {
       if (!bubble.isConnected) return;
       const rect = bubble.getBoundingClientRect();
@@ -2034,9 +2034,21 @@ class HaMusicMini extends HTMLElement {
     window.requestAnimationFrame(place);
   }
 
+  _onRemoveMenuDown(event) {
+    const menu = this._removeMenu;
+    if (!menu) return;
+    if (menu === event.target || menu.contains?.(event.target)) return;
+    this._closeRemoveMenu();
+  }
+
   _closeRemoveMenu() {
     const menu = this._removeMenu;
     this._removeMenu = null;
+    try {
+      document.removeEventListener("pointerdown", this._onRemoveMenuDown, true);
+    } catch {
+      /* ignore */
+    }
     if (!menu) return;
     try {
       if (

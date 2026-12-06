@@ -1271,20 +1271,34 @@ class HaMusicCard extends LitElement {
       const cb = cardEl.getBoundingClientRect();
       const bodyEl = this.renderRoot?.querySelector?.(".hm-body");
       const bb = bodyEl?.getBoundingClientRect?.();
-      if (cb.width > 1) {
-        const half = wrapBox.width / 2;
+      // 主区是手机面板里的真实裁切层（overflow: hidden）。以前四边余量按
+      // 卡片边算，而卡片顶到主区顶之间还压着状态行/芯片行，算出来的余量
+      // 偏大，环带照着这个余量给，顶部就被主区平切掉一条——看起来就是
+      // 「环形音柱上面被裁掉了」。这里改用主区的实际边界。
+      const mainEl = this.renderRoot?.querySelector?.(".hm-main");
+      const mb = mainEl?.getBoundingClientRect?.();
+      const coverBox = cover.getBoundingClientRect();
+      if (cb.width > 1 && coverBox.width > 0) {
+        // 画布以封面为圆心、半径 = 封面半径 + band/2。以前 half 取的是
+        // 封面容器宽度的一半（100% 卡片宽），比封面半径大出一截，need
+        // 被抬高，band 反而算大，环带顶出主区被裁。
+        const half = coverBox.width / 2;
         const curInset =
           parseFloat(cardEl.style.getPropertyValue("--hm-ring-inset")) || 0;
-        const cx = wrapBox.left + half;
-        const cy = wrapBox.top + half;
+        const cx = coverBox.left + half;
+        const cy = coverBox.top + coverBox.height / 2;
         const margin = 3;
         const leftBound = Math.max(cb.left, bb ? bb.left : cb.left);
         const rightBound = Math.min(cb.right, bb ? bb.right : cb.right);
         // 去掉当前位移后，圆心到左右内沿的自然余量（与 inset 无关）
         const natLeft = cx - curInset - leftBound;
         const natRight = rightBound - cx + curInset;
-        const natTop = cy - cb.top;
-        const natBottom = cb.bottom - cy;
+        const topBound =
+          mb && mb.height > 0 ? Math.max(cb.top, mb.top) : cb.top;
+        const bottomBound =
+          mb && mb.height > 0 ? Math.min(cb.bottom, mb.bottom) : cb.bottom;
+        const natTop = cy - topBound;
+        const natBottom = bottomBound - cy;
         const need = half + band / 2 + margin;
         // 只补足"差多少"，不做左右均衡：均衡会在右侧宽裕时也无谓右移，
         // 把封面挤进比自身更窄的格子，宽高被压成椭圆。差多少补多少，

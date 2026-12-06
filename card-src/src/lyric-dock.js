@@ -15,6 +15,9 @@ export const LYRIC_DOCK_REMOVE_EVENT = "ha-music-lyric-dock-remove";
 const PREF_KEY = "haMusicLyricDock";
 const POS_KEY = "haMusicLyricDockPos";
 const HOLD_MS = 360;
+// 长按弹窗与拖动的手势分界（与 dock 保持一致）
+const LONG_PRESS_DRIFT = 12;
+const pressDriftLimit = (pointerType) => (pointerType === "touch" ? 12 : 8);
 
 function clamp(value, min, max) {
   if (max < min) return min;
@@ -684,6 +687,8 @@ class HaMusicLyric extends HTMLElement {
       pointerId: event.pointerId,
       x: event.clientX,
       y: event.clientY,
+      lastX: event.clientX,
+      lastY: event.clientY,
       long: false,
       moved: false,
     };
@@ -697,6 +702,11 @@ class HaMusicLyric extends HTMLElement {
     this._closeTimer = window.setTimeout(() => {
       this._closeTimer = 0;
       if (!this._press || this._press.moved) return;
+      const drift = Math.hypot(
+        (this._press.lastX ?? this._press.x) - this._press.x,
+        (this._press.lastY ?? this._press.y) - this._press.y,
+      );
+      if (drift > LONG_PRESS_DRIFT) return;
       const { x, y } = this._press;
       this._releasePointer();
       this._clearPress();
@@ -898,17 +908,27 @@ class HaMusicLyric extends HTMLElement {
 
   _handlePointerMove(event) {
     if (!this._press) return;
+    this._press.lastX = event.clientX;
+    this._press.lastY = event.clientY;
     const dx = event.clientX - this._press.x;
     const dy = event.clientY - this._press.y;
-    if (!this._dragging) {
-      if (Math.hypot(dx, dy) > 8) {
+    // 同 dock：位移判定先于拖动分支，拖动中的位移也要能取消长按弹窗。
+    if (!this._press.moved) {
+      const limit = pressDriftLimit(event.pointerType);
+      if (Math.hypot(dx, dy) > limit) {
         this._press.moved = true;
         if (this._closeTimer) {
           clearTimeout(this._closeTimer);
           this._closeTimer = 0;
         }
-        this._clearPress();
+        if (this._pressTimer) {
+          clearTimeout(this._pressTimer);
+          this._pressTimer = null;
+        }
       }
+    }
+    if (!this._dragging) {
+      if (this._press.moved) this._clearPress();
       return;
     }
     event.preventDefault();

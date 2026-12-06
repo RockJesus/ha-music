@@ -10,6 +10,11 @@ const PREF_KEY = "haMusicMiniPlayer";
 const POS_KEY = "haMusicMiniPositions";
 const MODES = new Set(["top", "sidebar", "fab"]);
 export const DOCK_PREF_EVENT = "ha-music-dock-pref-changed";
+// 长按弹窗与拖动的手势分界：位移超过这个距离就判定为「在拖」，
+// 不再弹确认框。触摸比鼠标放宽，避免手指轻微抖动把长按判成拖动。
+const LONG_PRESS_DRIFT = 12;
+const pressDriftLimit = (pointerType) => (pointerType === "touch" ? 12 : 8);
+
 export const DOCK_REMOVE_EVENT = "ha-music-dock-remove";
 
 export function normalizeTheme(value) {
@@ -1680,6 +1685,8 @@ class HaMusicMini extends HTMLElement {
       pointerId: event.pointerId,
       x: event.clientX,
       y: event.clientY,
+      lastX: event.clientX,
+      lastY: event.clientY,
       long: false,
       moved: false,
     };
@@ -1694,6 +1701,13 @@ class HaMusicMini extends HTMLElement {
     this._closeTimer = window.setTimeout(() => {
       this._closeTimer = 0;
       if (!this._press || this._press.moved) return;
+      // 双保险：360ms 就进了拖动预备状态，位移判定必须看真实指针位置，
+      // 否则「按住一会儿再拖」会被当成没动过，弹窗抢走拖动。
+      const drift = Math.hypot(
+        (this._press.lastX ?? this._press.x) - this._press.x,
+        (this._press.lastY ?? this._press.y) - this._press.y,
+      );
+      if (drift > LONG_PRESS_DRIFT) return;
       const { x, y } = this._press;
       this._releasePointer();
       this._clearPress();
@@ -1701,6 +1715,9 @@ class HaMusicMini extends HTMLElement {
       this._drag = null;
       if (this._mini) delete this._mini.dataset.dragging;
       this._suppressClick = true;
+      window.setTimeout(() => {
+        this._suppressClick = false;
+      }, 560);
       this._showRemoveMenu({ clientX: x, clientY: y });
     }, 1100);
   }
@@ -1734,10 +1751,16 @@ class HaMusicMini extends HTMLElement {
 
   _handlePointerMove(event) {
     if (!this._press) return;
+    this._press.lastX = event.clientX;
+    this._press.lastY = event.clientY;
     const dx = event.clientX - this._press.x;
     const dy = event.clientY - this._press.y;
-    if (!this._dragging) {
-      if (Math.hypot(dx, dy) > 8) {
+    // 位移判定放在拖动分支之前：360ms 之后 _dragging 已经为 true，
+    // 以前只在 !_dragging 时记 moved，导致拖动中的位移不算数，
+    // 1.1 秒到点仍然弹确认框，把拖动硬生生打断。
+    if (!this._press.moved) {
+      const limit = pressDriftLimit(event.pointerType);
+      if (Math.hypot(dx, dy) > limit) {
         this._press.moved = true;
         if (this._closeTimer) {
           window.clearTimeout(this._closeTimer);
@@ -1748,8 +1771,8 @@ class HaMusicMini extends HTMLElement {
           this._pressTimer = null;
         }
       }
-      return;
     }
+    if (!this._dragging) return;
     event.preventDefault();
     const bounds = this._drag.bounds;
     if (!bounds) return;

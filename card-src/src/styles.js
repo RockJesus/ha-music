@@ -2303,49 +2303,6 @@ export const cardStyles = css`
     min-width: 0;
   }
 
-  /* 只有播放器多到装不下时才显示左右箭头，并让两侧留出按钮宽度。 */
-  .hm-entities-wrap[data-overflow="true"] .hm-entities {
-    padding-left: 4px;
-    padding-right: 4px;
-  }
-
-  .hm-entities-wrap[data-overflow="false"] .hm-entities-nav {
-    display: none;
-  }
-
-  .hm-entities-nav {
-    flex: 0 0 auto;
-    width: 22px;
-    height: 22px;
-    padding: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 7px;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    background: rgba(10, 14, 22, 0.72);
-    color: rgba(246, 248, 255, 0.86);
-    cursor: pointer;
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    transition:
-      color 0.18s ease,
-      border-color 0.18s ease,
-      background 0.18s ease,
-      opacity 0.18s ease;
-  }
-
-  .hm-entities-nav:hover:not(:disabled) {
-    color: #fff;
-    border-color: rgba(var(--hm-a1-rgb), 0.7);
-    background: rgba(var(--hm-a1-rgb), 0.24);
-  }
-
-  .hm-entities-nav:disabled {
-    opacity: 0.28;
-    cursor: default;
-  }
-
   .hm-entities {
     flex: 1 1 auto;
     min-width: 0;

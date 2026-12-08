@@ -4749,28 +4749,6 @@ class HaMusicCard extends LitElement {
     this._chipOrderStyles = null;
   }
 
-  _scrollEntities(direction) {
-    const strip = this.renderRoot?.querySelector?.(".hm-entities");
-    if (!strip) return;
-    const step = Math.max(96, Math.round(strip.clientWidth * 0.72));
-    strip.scrollBy({ left: direction * step, behavior: "smooth" });
-  }
-
-  _syncEntitiesNav() {
-    const wrap = this.renderRoot?.querySelector?.(".hm-entities-wrap");
-    const strip = wrap?.querySelector?.(".hm-entities");
-    if (!wrap || !strip) return;
-    const overflow = strip.scrollWidth - strip.clientWidth > 4;
-    wrap.dataset.overflow = overflow ? "true" : "false";
-    if (!overflow) return;
-    const atStart = strip.scrollLeft <= 2;
-    const atEnd = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 2;
-    const prev = wrap.querySelector('[data-dir="prev"]');
-    const next = wrap.querySelector('[data-dir="next"]');
-    if (prev) prev.disabled = atStart;
-    if (next) next.disabled = atEnd;
-  }
-
   _switchEntity(entityId, manual = false) {
     if (entityId === this._activeEntity) return;
     if (manual) this._manualSwitchAt = Date.now();
@@ -5667,7 +5645,6 @@ class HaMusicCard extends LitElement {
       this._applyCoverArt(this._coverUrlFor()),
     );
     this._safeEffect("range", () => this._syncRangeValues());
-    this._safeEffect("entities-nav", () => this._syncEntitiesNav());
     this._safeEffect("entities-order", () => this._syncChipOrderStyles());
     this._safeEffect("studio", () => this._syncStudioQueue());
     this._safeEffect("panel", () => {
@@ -7344,24 +7321,13 @@ class HaMusicCard extends LitElement {
           }
           ${
             entities.length > 1
-              ? html` <div class="hm-entities-wrap" data-overflow="false">
-                  <button
-                    class="hm-entities-nav"
-                    data-dir="prev"
-                    data-role="entities-prev"
-                    aria-label=${t("entitiesScrollPrev")}
-                    title=${t("entitiesScrollPrev")}
-                    @click=${() => this._scrollEntities(-1)}
-                  >
-                    ${icon("chevronLeft", 14)}
-                  </button>
+              ? html` <div class="hm-entities-wrap">
                   <div
                     class="hm-entities"
                     @pointermove=${(event) => this._onChipPointerMove(event)}
                     @pointerup=${(event) => this._onChipPointerUp(event)}
                     @pointercancel=${(event) => this._onChipPointerUp(event)}
                     @pointerleave=${(event) => this._onChipPointerLeave(event)}
-                    @scroll=${() => this._syncEntitiesNav()}
                   >
                     ${entities.map((id) => {
                       const item = hass.states?.[id];
@@ -7411,16 +7377,6 @@ class HaMusicCard extends LitElement {
                       </button>`;
                     })}
                   </div>
-                  <button
-                    class="hm-entities-nav"
-                    data-dir="next"
-                    data-role="entities-next"
-                    aria-label=${t("entitiesScrollNext")}
-                    title=${t("entitiesScrollNext")}
-                    @click=${() => this._scrollEntities(1)}
-                  >
-                    ${icon("chevronRight", 14)}
-                  </button>
                 </div>`
               : nothing
           }

@@ -801,9 +801,45 @@ class HaMusicCard extends LitElement {
     return out;
   }
 
+  // 浏览器系播放器的在线状态不可靠：MA 会把它长期保留，断开后仍可能是
+  // idle 甚至 available=True（实体不会变 unavailable）。列表和面板只留
+  // 真正在线的：本机自己的会话、正在播放/缓冲/暂停，或还没掉线的实体。
+  _isWebEntityId(entityId) {
+    if (!entityId) return false;
+    if (entityId === this._localWebEntity || entityId === this._webEntity)
+      return true;
+    const state = this._hass?.states?.[entityId];
+    if (!state) return false;
+    const name = String(state.attributes?.friendly_name || "").trim();
+    return /^Web(?:\s|\()/i.test(name);
+  }
+
+  _webEntityLive(entityId) {
+    const state = this._hass?.states?.[entityId];
+    if (!state) return false;
+    const value = String(state.state || "");
+    if (value === "unavailable" || value === "unknown") return false;
+    if (["playing", "buffering", "paused"].includes(value)) return true;
+    return this._isLocalWebEntity(entityId);
+  }
+
+  _visibleEntities() {
+    return this._entities().filter((entityId) => {
+      if (!this._isWebEntityId(entityId)) return true;
+      return this._webEntityLive(entityId);
+    });
+  }
+
   _eid() {
     const list = this._entities();
-    return this._activeEntity || list[0] || "";
+    const visible = this._visibleEntities();
+    const active = this._activeEntity;
+    // 选中的是已离线的浏览器播放器时，主区回落到仍在线的设备，避免卡片
+    // 停在 Chrome 早就关掉的那一路上。
+    if (active && this._isWebEntityId(active) && !this._webEntityLive(active)) {
+      return visible[0] || active || list[0] || "";
+    }
+    return active || visible[0] || list[0] || "";
   }
 
   _state(entityId = this._eid()) {
@@ -4072,7 +4108,17 @@ class HaMusicCard extends LitElement {
           st === "unknown" ||
           player?.available === false;
         if (!leader && !inCard && dead) return false;
-        return !isWeb || (player.available && !isCurrentWeb);
+        if (isWeb) {
+          // 本机 Web 播放器由顶部单独一行承载，不再重复列一次。
+          if (isCurrentWeb) return false;
+          // MA 对断开已久的浏览器播放器仍报 available=True，只能按真实活动判断：
+          // 正在播放/缓冲、是当前领队、或已加入卡片才列出来。
+          const playing = ["playing", "buffering"].includes(
+            String(player?.state || ""),
+          );
+          return playing || leader || inCard;
+        }
+        return true;
       })
       .sort((a, b) => {
         const la = a.player_id === leaderId ? 1 : 0;
@@ -7117,7 +7163,8 @@ class HaMusicCard extends LitElement {
     );
     const repeat = this._repeatValue();
     const mediaTitle = media.title || (isOff ? "" : "");
-    const entities = this._entities();
+    // 芯片行不列已离线的浏览器播放器：MA 会把它们长期保留成 idle。
+    const entities = this._visibleEntities();
     const showLyrics =
       this._lyricsEnabled() &&
       !this._thumbMode() &&

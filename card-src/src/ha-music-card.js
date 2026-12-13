@@ -3860,6 +3860,65 @@ class HaMusicCard extends LitElement {
     return parts.join(" · ");
   }
 
+  _prunableWebPlayers() {
+    // Music Assistant 会给每个用过的浏览器留一条 “Web ...” 记录，关了标签页
+    // 也还在。只挑已经明确不可用的，正在用的、本机的、当前领队的一律不动。
+    const own = this._webPlayerId || "";
+    const leaderId = this._currentMaPlayer()?.player_id || "";
+    return (this._maPlayers || []).filter((player) => {
+      const name = String(player?.name || "");
+      if (!(name.startsWith("Web ") || name.startsWith("Web ("))) return false;
+      if (player?.available !== false) return false;
+      if (player?.player_id === own || player?.player_id === leaderId)
+        return false;
+      if (["playing", "buffering"].includes(String(player?.state || "")))
+        return false;
+      return true;
+    });
+  }
+
+  _renderWebPrune(t) {
+    const list = this._prunableWebPlayers();
+    if (!list.length) return nothing;
+    return html`<button
+      class="hm-players-prune"
+      data-count=${list.length}
+      title=${t("pruneWebPlayers")}
+      @click=${(event) => {
+        event.stopPropagation();
+        this._pruneWebPlayers();
+      }}
+    >
+      ${icon("trash", 13)} ${t("pruneWebPlayers")} · ${list.length}
+    </button>`;
+  }
+
+  async _pruneWebPlayers() {
+    if (!this._hass?.callWS || this._pruneBusy) return;
+    const keep = [this._webPlayerId].filter(Boolean);
+    this._pruneBusy = true;
+    this.requestUpdate();
+    try {
+      const result = await this._hass.callWS({
+        type: "ha_music_studio/player_prune_ma",
+        keep,
+      });
+      const removed = (result?.removed || []).length;
+      const t = translator(this._hass?.language);
+      this._notify(
+        removed
+          ? `${t("pruneWebPlayersDone")} ${removed}`
+          : t("playersEmpty"),
+      );
+      await this._loadPlayers();
+    } catch (error) {
+      this._notify(error?.message || String(error));
+    } finally {
+      this._pruneBusy = false;
+      this.requestUpdate();
+    }
+  }
+
   _renderWebPlayerRow(t) {
     const connected = Boolean(this._webPlayer?.connected);
     const current = Boolean(
@@ -7984,6 +8043,7 @@ class HaMusicCard extends LitElement {
                 </div>
                 <div class="hm-players-body">
                   ${this._renderWebPlayerRow(t)}
+                  ${this._renderWebPrune(t)}
                   ${
                     this._maPlayers.length
                       ? this._playersForPanel().map((player) => {

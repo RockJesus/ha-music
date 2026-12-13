@@ -1,6 +1,6 @@
 // HA Music —— 常量、主题、特性位、文案
 
-export const CARD_VERSION = "2.68.7";
+export const CARD_VERSION = "2.68.8";
 export const CARD_TYPE = "ha-music";
 export const CARD_NAME = "HA Music";
 
@@ -195,6 +195,8 @@ const EN = {
   deviceNoEntity: "Not linked to a Home Assistant entity",
   deviceEntityOffline: "Entity unavailable",
   playersEmpty: "No players available",
+  pruneWebPlayers: "Clean up offline browser players",
+  pruneWebPlayersDone: "Removed",
   webPlayer: "This device",
   webPlayerHint: "Play audio in this browser",
   webPlayerConnect: "Connect",
@@ -315,6 +317,8 @@ const ZH = {
   deviceNoEntity: "未接入 Home Assistant 实体",
   deviceEntityOffline: "实体不可用",
   playersEmpty: "没有可用播放器",
+  pruneWebPlayers: "清理已下线的浏览器播放器",
+  pruneWebPlayersDone: "已清理",
   webPlayer: "此设备",
   webPlayerHint: "在这台设备的浏览器里播放",
   webPlayerConnect: "连接",

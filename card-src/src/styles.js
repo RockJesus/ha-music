@@ -1127,6 +1127,26 @@ export const cardStyles = css`
     padding: 6px 8px 9px;
   }
 
+  .hm-players-prune {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 2px 8px 4px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.04);
+    color: rgba(246, 248, 255, 0.72);
+    font: inherit;
+    font-size: 11.5px;
+    cursor: pointer;
+  }
+
+  .hm-players-prune:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(246, 248, 255, 0.96);
+  }
+
   .hm-player-row {
     display: flex;
     align-items: center;
